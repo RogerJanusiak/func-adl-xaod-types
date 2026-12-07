@@ -1,0 +1,37 @@
+{
+    "editor.formatOnSave": true,
+    "cSpell.enableFiletypes": [
+        "!yaml"
+    ],
+    "cmake.configureOnOpen": false,
+    "flake8.args": [
+        "--max-line-length",
+        "99"
+    ],
+    "cSpell.words": [
+        "AODR",
+        "Atlasx",
+        "btagging",
+        "Calib",
+        "calo",
+        "codegen",
+        "DAOD",
+        "FADL",
+        "NOSYS",
+        "prereleases",
+        "pypi",
+        "pyright",
+        "pytest",
+        "servicex",
+        "subrender",
+        "SXDS",
+        "Topo",
+        "xaod",
+        "xaodr"
+    ],
+    "python.testing.pytestArgs": [
+        "tests"
+    ],
+    "python.testing.unittestEnabled": false,
+    "python.testing.pytestEnabled": true,
+}
