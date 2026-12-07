@@ -17,4 +17,4 @@ Each upstream default branch is an ancestor of main. Branches and tags from the 
 | rogerjanusiak-test-func-adl-servicex-xaodr22 | func_adl_servicex_xaodr22 |
 | rogerjanusiak-test-func-adl-servicex-xaodr25 | func_adl_servicex_xaodr25 |
 
-Use a fresh Python environment when testing these distributions because they intentionally provide the production import names. To require R22 before merging, select the R22 installed-wheel query check in the branch rules for main after its first PR run.
+Use a fresh Python environment when testing these distributions because they intentionally provide the production import names. GitHub runs the R22 check on pull requests. Enforcing it as a merge requirement on this private personal repository requires a GitHub plan that supports branch protection.

@@ -38,6 +38,12 @@ jobs:
         with:
           name: yaml-${{ inputs.release }}
           path: model
+      - name: Test the Python generator
+        if: inputs.release == '22.2.113'
+        working-directory: func_adl_servicex_type_generator
+        run: |
+          pip install -e '.[test]'
+          python -m pytest -q
       - name: Build personal test distributions
         run: |
           pip install -e ./func_adl_servicex_type_generator build

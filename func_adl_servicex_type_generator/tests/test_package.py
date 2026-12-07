@@ -1,4 +1,6 @@
-import os
+import subprocess
+import sys
+from zipfile import ZipFile
 from pathlib import Path
 
 import pytest
@@ -112,7 +114,7 @@ def test_template_package_extra_file_in_subdir(tmp_path: Path, template_path):
 
 
 def test_template_collection_with_object(tmp_path, template_path):
-    """Run a full integration test, including doing the poetry install."""
+    """Build the test distribution and verify that it contains the production import package."""
     data = {
         "package_name": "func_adl_servicex_xaodr21",
         "package_version": "1.0.22.2.187",
@@ -157,7 +159,7 @@ def test_template_collection_with_object(tmp_path, template_path):
 
 
 def test_template_collection_with_extra_args(tmp_path, template_path):
-    """Run a full integration test, including doing the poetry install."""
+    """Build the test distribution and verify that it contains the production import package."""
     data = {
         "package_name": "func_adl_servicex_xaodr21",
         "package_version": "1.0.22.2.187",
@@ -198,7 +200,7 @@ def test_template_collection_with_extra_args(tmp_path, template_path):
 
 
 def test_template_collection_with_md(tmp_path, template_path):
-    """Run a full integration test, including doing the poetry install."""
+    """Build the test distribution and verify that it contains the production import package."""
     data = {
         "package_name": "func_adl_servicex_xaodr21",
         "package_version": "1.0.22.2.187",
@@ -245,7 +247,7 @@ def test_template_collection_with_md(tmp_path, template_path):
 
 
 def test_paction_bool_true(tmp_path, template_path):
-    """Run a full integration test, including doing the poetry install."""
+    """Build the test distribution and verify that it contains the production import package."""
     data = {
         "package_name": "func_adl_servicex_xaodr21",
         "package_version": "1.0.22.2.187",
@@ -289,7 +291,7 @@ def test_paction_bool_true(tmp_path, template_path):
 
 
 def test_paction_bool_any(tmp_path, template_path):
-    """Run a full integration test, including doing the poetry install."""
+    """Build the test distribution and verify that it contains the production import package."""
     data = {
         "package_name": "func_adl_servicex_xaodr21",
         "package_version": "1.0.22.2.187",
@@ -333,7 +335,7 @@ def test_paction_bool_any(tmp_path, template_path):
 
 
 def test_paction_bool_none(tmp_path, template_path):
-    """Run a full integration test, including doing the poetry install."""
+    """Build the test distribution and verify that it contains the production import package."""
     data = {
         "package_name": "func_adl_servicex_xaodr21",
         "package_version": "1.0.22.2.187",
@@ -377,7 +379,7 @@ def test_paction_bool_none(tmp_path, template_path):
 
 
 def test_paction_int(tmp_path, template_path):
-    """Run a full integration test, including doing the poetry install."""
+    """Build the test distribution and verify that it contains the production import package."""
     data = {
         "package_name": "func_adl_servicex_xaodr21",
         "package_version": "1.0.22.2.187",
@@ -421,7 +423,7 @@ def test_paction_int(tmp_path, template_path):
 
 
 def test_paction_str(tmp_path, template_path):
-    """Run a full integration test, including doing the poetry install."""
+    """Build the test distribution and verify that it contains the production import package."""
     data = {
         "package_name": "func_adl_servicex_xaodr21",
         "package_version": "1.0.22.2.187",
@@ -465,7 +467,7 @@ def test_paction_str(tmp_path, template_path):
 
 
 def test_template_collection_no_include(tmp_path, template_path):
-    """Run a full integration test, including doing the poetry install."""
+    """Build the test distribution and verify that it contains the production import package."""
     data = {
         "package_name": "func_adl_servicex_xaodr21",
         "package_version": "1.0.22.2.187",
@@ -502,7 +504,7 @@ def test_template_collection_no_include(tmp_path, template_path):
 
 
 def test_template_collection_not_collection(tmp_path, template_path):
-    """Run a full integration test, including doing the poetry install."""
+    """Build the test distribution and verify that it contains the production import package."""
     data = {
         "package_name": "func_adl_servicex_xaodr21",
         "package_version": "1.0.22.2.187",
@@ -529,7 +531,7 @@ def test_template_collection_not_collection(tmp_path, template_path):
 
 
 def test_template_collection_with_namespace(tmp_path, template_path):
-    """Run a full integration test, including doing the poetry install."""
+    """Build the test distribution and verify that it contains the production import package."""
     data = {
         "package_name": "func_adl_servicex_xaodr21",
         "package_version": "1.0.22.2.187",
@@ -568,8 +570,9 @@ def test_template_collection_with_namespace(tmp_path, template_path):
 
 
 def test_template_proper_toml_file(tmp_path, template_path):
-    """Run a full integration test, including doing the poetry install."""
+    """Build the test distribution and verify that it contains the production import package."""
     data = {
+        "distribution_name": "rogerjanusiak-test-func-adl-servicex-xaodr21",
         "package_name": "func_adl_servicex_xaodr21",
         "package_version": "1.0.22.2.187",
         "package_info_description": "xAOD R21 22.2.187",
@@ -619,12 +622,12 @@ def test_template_proper_toml_file(tmp_path, template_path):
         "21",
     )
 
-    # Make sure poetry is comfortable with this file
-    python_location = r"python.exe"
-    r = os.system(
-        f'powershell -command "cd {output_path}; {python_location} -m hatch env show"'
-    )
-    assert r == 0
+    subprocess.run([sys.executable, "-m", "hatchling", "build", "-t", "wheel"],
+                   cwd=output_path, check=True)
+    wheel, = (output_path / "dist").glob("*.whl")
+    assert wheel.name.startswith("rogerjanusiak_test_func_adl_servicex_xaodr21-")
+    with ZipFile(wheel) as archive:
+        assert "func_adl_servicex_xaodr21/sx_dataset.py" in archive.namelist()
 
 
 def test_template_single_sx_dataset(tmp_path, template_path):
