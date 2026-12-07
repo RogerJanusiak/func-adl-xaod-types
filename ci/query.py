@@ -33,12 +33,17 @@ def check(release: str, directory: Path) -> None:
         expected = 94.9130625
         jets = events.SelectMany(lambda e: e.Jets("AnalysisJets", False))
 
-    source = directory / "input.root"
+    # Mount only the public fixture. AnalysisBase reads it as its own user.
+    input_dir = directory / "data"
+    input_dir.mkdir()
+    input_dir.chmod(0o755)
+    source = input_dir / "input.root"
     with urlopen(FIXTURES + fixture, timeout=120) as response:
         data = response.read()
     if hashlib.sha256(data).hexdigest() != digest:
         raise ValueError(f"Unexpected contents for {fixture}")
     source.write_bytes(data)
+    source.chmod(0o644)
     query = jets.Select(lambda jet: jet.pt() / 1000.0).AsROOTTTree(
         "result.root", "jets", ["pt"]
     )
