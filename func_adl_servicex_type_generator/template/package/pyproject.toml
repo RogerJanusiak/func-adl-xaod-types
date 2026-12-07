@@ -3,7 +3,7 @@ requires = ["hatchling>=1.13.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "{{ package_name }}"
+name = "{{ distribution_name | default(package_name) }}"
 version = "{{ package_version }}"
 description = "func-adl typed datasets for Servicex for {{ package_info_description }}"
 authors = [{ name = "Gordon Watts", email = "gwatts@uw.edu" }]
@@ -41,3 +41,6 @@ dependencies = [
 # "Release Notes" = "https://github.com/ssl-hep/ServiceX_frontend/releases"
 # "Releases" = "https://github.com/ssl-hep/ServiceX_frontend/releases"
 "Source Code" = "https://github.com/gordonwatts/func_adl_servicex_type_generator"
+
+[tool.hatch.build.targets.wheel]
+packages = ["{{ package_name }}"]

@@ -1,44 +1,20 @@
-# func_adl_type_generator
-Package to drive the building of type files for `func_adl`
+# ATLAS xAOD type packages for func_adl
 
-## Introduction
+This personal repository builds and tests the typed Python packages for ATLAS AnalysisBase R21, R22, and R25. The release coordinator lives at the repository root. The C++ extractor in `func-adl-types-atlas/` generates the YAML type model. The Python renderer in `func_adl_servicex_type_generator/` turns the YAML into an installable package. The [xAOD query backend](https://github.com/iris-hep/func_adl_xAOD) is installed as a dependency.
 
-This package contains some handy command-line tools as well as a workflow to build type files. This is part of the [ServiceX eco-system][https://github.com/ssl-hep/ServiceX].
+Each upstream default branch is an ancestor of main. Branches and tags from the three sources use the prefix `history/<source-repository>/` to preserve their original commits and distinguish overlapping version numbers. The component directories retain their license files.
 
-`func_adl` type files contain both type information for complex transformer runs against data formats like ATLAS' `xAOD`. The type files contain both type information for all accessible data and config instructions for the software that runs.
+## Test a release
 
-Generating these type files is a multi-step process:
+1. In **Actions → xAOD type packages → Run workflow**, select `main` and leave the upload box unchecked for a dry run. Pull requests to main run R22. Manual runs build R21 (21.2.283), R22 (22.2.113), and R25 (25.2.80).
+2. Each series extracts fresh YAML, builds a wheel and source distribution, installs the wheel in a clean environment, and runs a jet query using its generated types. The expected first jet momentum comes from the backend's reference tests. R25 exercises the same PHYSLITE input as R22 in the R25 container. The workflow saves the model and the tested distribution files as Actions artifacts.
+3. To exercise publication, configure [TestPyPI trusted publishing](https://test.pypi.org/manage/account/publishing/) for the three projects below. Use owner `RogerJanusiak`, repository `func-adl-xaod-types`, workflow `release.yaml`, and environment `testpypi`. For brand-new projects use pending publishers. For existing projects configure the publisher in each project's settings.
+4. Start a new run with **Upload the three verified test distributions to TestPyPI** checked. All three query jobs must pass. The publish job uploads their artifacts to TestPyPI. Each new workflow run receives a distinct prerelease version.
 
-1. Code must run against a source image to understand the type model, and dump it to a model agnostic `yaml` file.
-1. Code must translate that `yaml` file into python typeshed files.
-1. Those packages need to be uploaded to `pypi` so they can be installed by the physicist.
+| TestPyPI distribution | Python import |
+| --- | --- |
+| rogerjanusiak-test-func-adl-servicex-xaodr21 | func_adl_servicex_xaodr21 |
+| rogerjanusiak-test-func-adl-servicex-xaodr22 | func_adl_servicex_xaodr22 |
+| rogerjanusiak-test-func-adl-servicex-xaodr25 | func_adl_servicex_xaodr25 |
 
-This package contains code and a GitHub workflow to manage this.
-
-The actual work is done by two different packages:
-
-* `func-adl-types-atlas` - reads the type information from an ATLAS executable and dumps them to a `yaml` file.
-* `func_adl_servicex_type_generator` - translates the `yaml` file into python code and typeshed files.
-
-The code in these two packages is not included here because they must be versioned, and different parts of the process will evolve as their version evolves.
-
-## Usage
-
-Some notes:
-
-* Please make sure all packages that this uses are tagged in github so the versions and changes can be carefully tracked!
-* If you want to develop the packages to add new features, it is best to run things locally on your development machine. See XX for instructions. However, it is possible to use this CI to do development work.
-
-### Production Releases via the CI
-
-The nice thing about the CI is it enforces a uniform, clean, and reproducible workflow for building these type files.
-
-## Releasing New Versions
-
-To release the new versions of func-adl-types-atlas and func_adl_servicex_type_generator follow these steps:
-
-1. Follow the release instructions in the repository you are updating
-2. Edit the release.yaml found in the .github folder in this repo to match the correspoding tags in the package you are updating.
-3. Run the release workflow in order to test locally that the changes made work as expected.
-4. Create a release and new tag, this with automatically update the packages on PyPi.
-
+Use a fresh Python environment when testing these distributions because they intentionally provide the production import names. To require R22 before merging, select the R22 installed-wheel query check in the branch rules for main after its first PR run.

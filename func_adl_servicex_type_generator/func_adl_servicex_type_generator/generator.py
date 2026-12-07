@@ -32,14 +32,15 @@ def run():
         help="The output directory for the generated python package",
         default=Path("../func_adl_servicex_xaodrXX"),
     )
+    parser.add_argument("--distribution-prefix", default="", help="Prefix for the PyPI distribution name")
     args = parser.parse_args()
 
-    generate_package(args.yaml_type_file, args.version, args.output_directory)
+    generate_package(args.yaml_type_file, args.version, args.output_directory, args.distribution_prefix)
     return 0
 
 
 def generate_package(
-    yaml_type_file: Path, version: str, output_directory: Optional[Path]
+    yaml_type_file: Path, version: str, output_directory: Optional[Path], distribution_prefix: str = ""
 ):
     # Load in the base data
     data = load_yaml(yaml_type_file)
@@ -83,6 +84,7 @@ def generate_package(
 
     template_data = {
         "package_name": package_name,
+        "distribution_name": distribution_prefix + package_name,
         "package_version": f"{version_base}.{release_name}{pre_version}",
         "package_info_description": f"xAOD R{release_tuple[0]} {data.config['atlas_release']}",  # noqa
         "calibration_types": [""] + list(data.config["dataset_types"]),

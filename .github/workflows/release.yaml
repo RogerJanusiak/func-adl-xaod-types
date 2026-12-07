@@ -1,91 +1,46 @@
-name: Release
-
-# Controls when the action will run. Triggers the workflow on push or pull request
-# events but only for the master branch.
+name: xAOD type packages
 on:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
-      release_version:
-        description: "Release version"
-        required: true
-        default: "25.2.80"
-  release:
-    types: [created]
+      publish:
+        description: Upload the three verified test distributions to TestPyPI
+        type: boolean
+        default: false
 
-# These should be set to the latest versions of everything.
-env:
-  func_adl_servicex_type_generator_version: "v1.2.4"
-  func_adl_types_atlas_version: "v1.4.1"
+permissions:
+  contents: read
 
 jobs:
-  build-single-package:
-    if: ${{ github.event_name == 'workflow_dispatch' }}
+  r22:
+    name: R22
+    uses: ./.github/workflows/build-series.yaml
+    with:
+      release: 22.2.113
+  r21:
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/build-series.yaml
+    with:
+      release: 21.2.283
+  r25:
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/build-series.yaml
+    with:
+      release: 25.2.80
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+    needs: [r21, r22, r25]
     runs-on: ubuntu-latest
-    env:
-      release_version: ${{ github.event.inputs.release_version }}
-    steps:
-      - name: Checkout package
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Tag ID
-        id: determine-tag
-        uses: ./.github/actions/determine-tag
-        with:
-          default_tag: 2.0.0a1
-      - name: Build Package
-        uses: ./.github/actions/build-types
-        with:
-          release_version: ${{ github.event.inputs.release_version }}
-          func_adl_servicex_type_generator_version: $func_adl_servicex_type_generator_version
-          func_adl_types_atlas_version: $func_adl_types_atlas_version
-          python_package_base_version: "${{ steps.determine-tag.outputs.package_version }}"
-
-  build-all-packages:
-    if: ${{ github.event_name != 'workflow_dispatch' }}
-    runs-on: ubuntu-latest
+    environment: testpypi
     permissions:
-      id-token: write # IMPORTANT: this permission is mandatory for trusted publishing
-    strategy:
-      matrix:
-        # release_version: ["21.2.231", "22.2.107"]
-        # release_v_number: ["21", "22"]
-        include:
-          - release_version: "21.2.283"
-            release_v_number: "21"
-          - release_version: "22.2.113"
-            release_v_number: "22"
-          - release_version: "25.2.80"
-            release_v_number: "25"
-    environment:
-      name: pypi
-      url: "https://pypi.org/p/func_adl_servicex_xaodr${{ matrix.release_v_number }}"
+      id-token: write
     steps:
-      - name: Checkout package
-        uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
-          fetch-depth: 0
-      - name: Tag ID
-        id: determine-tag
-        uses: ./.github/actions/determine-tag
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          default_tag: 2.0.0a1
-      - name: Build Package
-        uses: ./.github/actions/build-types
-        with:
-          release_version: ${{ matrix.release_version }}
-          func_adl_servicex_type_generator_version: $func_adl_servicex_type_generator_version
-          func_adl_types_atlas_version: $func_adl_types_atlas_version
-          python_package_base_version: "${{ steps.determine-tag.outputs.package_version }}"
-      - name: Publish to PyPi with Hatch
-        shell: bash
-        run: |
-          pip install hatch
-          cd ./cache/package/${{ matrix.release_version }}
-          hatch build
-          pwd
-          ls
-      - name: Publish package distributions to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
-        with:
-          packages-dir: ./cache/package/${{ matrix.release_version }}/dist
+          repository-url: https://test.pypi.org/legacy/

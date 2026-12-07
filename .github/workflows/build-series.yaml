@@ -1,0 +1,57 @@
+name: Build and test one AnalysisBase release
+on:
+  workflow_call:
+    inputs:
+      release:
+        type: string
+        required: true
+env:
+  RELEASE: ${{ inputs.release }}
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract the type model in AnalysisBase
+        run: |
+          mkdir -m 777 model
+          docker run --rm -v "$PWD/func-adl-types-atlas:/workdir/func_adl_xaod_types:ro" \
+            -v "$PWD/model:/workdir/output:rw" \
+            "gitlab-registry.cern.ch/atlas/athena/analysisbase:$RELEASE" \
+            bash /workdir/func_adl_xaod_types/scripts/build_run_incontainer.sh types.yaml
+          test -s model/types.yaml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yaml-${{ inputs.release }}
+          path: model/types.yaml
+          if-no-files-found: error
+  verify:
+    name: Installed wheel query
+    needs: extract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: yaml-${{ inputs.release }}
+          path: model
+      - name: Build personal test distributions
+        run: |
+          pip install -e ./func_adl_servicex_type_generator build
+          sx_type_gen model/types.yaml --version "0.1.0a${GITHUB_RUN_NUMBER}" \
+            --distribution-prefix rogerjanusiak-test- --output_directory generated
+          python -m build generated --outdir "$PWD/dist"
+      - name: Run a real query using the installed wheel
+        run: |
+          python -m venv "$RUNNER_TEMP/query-env"
+          source "$RUNNER_TEMP/query-env/bin/activate"
+          pip install dist/*.whl 'func-adl-xAOD[local]' uproot
+          python ci/query.py "$RELEASE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ inputs.release }}
+          path: dist/
+          if-no-files-found: error
