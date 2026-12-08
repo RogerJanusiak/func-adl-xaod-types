@@ -8,13 +8,13 @@ Each upstream default branch is an ancestor of main. Branches and tags from the 
 
 1. In **Actions → xAOD type packages → Run workflow**, select `main` and leave the upload box unchecked for a dry run. Pull requests to main run R22. Manual runs build R21 (21.2.283), R22 (22.2.113), and R25 (25.2.80).
 2. Each series extracts fresh YAML, builds a wheel and source distribution, installs the wheel in a clean environment, and runs a jet query using its generated types. The expected first jet momentum comes from the backend's reference tests. R25 exercises the same PHYSLITE input as R22 in the R25 container. The workflow saves the model and the tested distribution files as Actions artifacts.
-3. To exercise publication, configure [TestPyPI trusted publishing](https://test.pypi.org/manage/account/publishing/) for the three projects below. Use owner `RogerJanusiak`, repository `func-adl-xaod-types`, workflow `release.yaml`, and environment `testpypi`. For brand-new projects use pending publishers. For existing projects configure the publisher in each project's settings.
-4. Start a new run with **Upload the three verified test distributions to TestPyPI** checked. All three query jobs must pass. The publish job uploads their artifacts to TestPyPI. Each new workflow run receives a distinct prerelease version.
+3. Configure [PyPI Trusted Publishing](https://pypi.org/manage/account/publishing/) using owner `RogerJanusiak`, repository `func-adl-xaod-types`, and workflow `release.yaml`. Use the environment shown for each distribution. PyPI needs a distinct publisher configuration for each new project. For an existing project, add the publisher under **Manage project → Publishing**.
+4. Start a new run with **Upload the three verified test distributions to PyPI** checked. After all three query jobs pass, each publish job uploads its own wheel and source distribution to PyPI. Each new workflow run receives a distinct prerelease version.
 
-| TestPyPI distribution | Python import |
-| --- | --- |
-| rogerjanusiak-test-func-adl-servicex-xaodr21 | func_adl_servicex_xaodr21 |
-| rogerjanusiak-test-func-adl-servicex-xaodr22 | func_adl_servicex_xaodr22 |
-| rogerjanusiak-test-func-adl-servicex-xaodr25 | func_adl_servicex_xaodr25 |
+| PyPI distribution | GitHub environment | Python import |
+| --- | --- | --- |
+| rogerjanusiak-test-func-adl-servicex-xaodr21 | `pypi` | func_adl_servicex_xaodr21 |
+| rogerjanusiak-test-func-adl-servicex-xaodr22 | `pypi-r22` | func_adl_servicex_xaodr22 |
+| rogerjanusiak-test-func-adl-servicex-xaodr25 | `pypi-r25` | func_adl_servicex_xaodr25 |
 
 Use a fresh Python environment when testing these distributions because they intentionally provide the production import names. GitHub runs the R22 check on pull requests. Enforcing it as a merge requirement on this private personal repository requires a GitHub plan that supports branch protection.

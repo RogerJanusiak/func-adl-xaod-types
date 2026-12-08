@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Upload the three verified test distributions to TestPyPI
+        description: Upload the three verified test distributions to PyPI
         type: boolean
         default: false
 
@@ -32,15 +32,22 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
     needs: [r21, r22, r25]
     runs-on: ubuntu-latest
-    environment: testpypi
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - release: 21.2.283
+            environment: pypi
+          - release: 22.2.113
+            environment: pypi-r22
+          - release: 25.2.80
+            environment: pypi-r25
+    environment: ${{ matrix.environment }}
     permissions:
       id-token: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: dist-*
+          name: dist-${{ matrix.release }}
           path: dist
-          merge-multiple: true
       - uses: pypa/gh-action-pypi-publish@release/v1
-        with:
-          repository-url: https://test.pypi.org/legacy/
