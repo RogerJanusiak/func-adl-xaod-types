@@ -1,4 +1,5 @@
 """Check an installed wheel against a known jet momentum using the released backend."""
+import ast
 import asyncio
 import hashlib
 import math
@@ -24,6 +25,11 @@ def check(release: str, directory: Path) -> None:
         raise ValueError(f"No reference query for AnalysisBase {release}")
     types = import_module(f"func_adl_servicex_xaodr{series}")
     events = types.FuncADLQuery()
+    # Construct a calibrated query to exercise the installed Jinja resources.
+    calibrated = events.SelectMany(lambda e: e.Jets(calibrate=True))
+    if not any(isinstance(node, ast.Constant) and node.value == "add_job_script"
+               for node in ast.walk(calibrated.query_ast)):
+        raise AssertionError(f"{release}: calibrated jets produced no job script")
     if series == "21":
         fixture = "xaod/jets_10_events.root"
         digest = "c3cdf651900337532131bc5c9012bead5d4d550590c01bd52f0fd5749e4085a0"

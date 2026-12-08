@@ -283,7 +283,7 @@ def fixup_collection_call(
             else g_metadata_names_no_overlap[collection_attr_name]
         )
         for md_name in md_to_transmit:
-            md_template = j_env.get_template(f"{md_name}.py")
+            md_template = j_env.get_template(f"{md_name}.py.jinja")
             text = md_template.render(calib=calibration_info, sys_error=sys_error)
             md_text = {
                 "metadata_type": "add_job_script",

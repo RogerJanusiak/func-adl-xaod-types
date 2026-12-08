@@ -8,7 +8,7 @@ TEST(t_metadata_file_finder, find_basic_files)
 {
     metadata_file_finder finder("22.1.113", "../metadata/");
 
-    EXPECT_EQ(finder("corrections_tau.py"), "../metadata/corrections_tau.py");
+    EXPECT_EQ(finder("corrections_tau.py.jinja"), "../metadata/corrections_tau.py.jinja");
 }
 
 TEST(t_metadata_file_finder, find_from_base)
