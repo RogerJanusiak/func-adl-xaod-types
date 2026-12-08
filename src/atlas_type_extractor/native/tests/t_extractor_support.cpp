@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <fstream>
 #include "helper_files.hpp"
 #include "normalize.hpp"
 #include "util_string.hpp"
@@ -27,14 +28,23 @@ TEST(extractor_support, rejects_missing_metadata_and_incomplete_release) {
 TEST(extractor_support, embeds_helper_source_and_imports_in_yaml) {
     YAML::Emitter out;
     out << YAML::BeginMap;
-    emit_helper_files(out, metadata_file_finder("25.2.80", "../metadata/"));
+    metadata_file_finder finder("25.2.80", "../metadata/");
+    emit_helper_files(out, finder);
     out << YAML::EndMap;
     auto files = YAML::Load(out.c_str())["files"];
     ASSERT_TRUE(files.IsSequence());
     bool found_trigger = false, found_pileup = false;
     for (const auto &file : files) {
-        ASSERT_GT(file["contents"].size(), 0u);
         const auto name = file["name"].as<std::string>();
+        SCOPED_TRACE(name);
+        std::ifstream source(finder(remove_prefix(name, "templates/")));
+        ASSERT_TRUE(source.is_open());
+        std::vector<std::string> lines;
+        for (std::string line; std::getline(source, line); ) {
+            line.erase(line.find_last_not_of(" \t\r\n\f\v") + 1);
+            lines.push_back(line);
+        }
+        EXPECT_EQ(file["contents"].as<std::vector<std::string>>(), lines);
         if (name == "trigger.py") {
             found_trigger = true;
             ASSERT_GT(file["init_lines"].size(), 0u);
