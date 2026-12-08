@@ -15,7 +15,7 @@ jobs:
       - name: Extract the type model in AnalysisBase
         run: |
           mkdir -m 777 model
-          docker run --rm -v "$PWD/func-adl-types-atlas:/workdir/func_adl_xaod_types:ro" \
+          docker run --rm -v "$PWD/atlas-type-extractor:/workdir/func_adl_xaod_types:ro" \
             -v "$PWD/model:/workdir/output:rw" \
             "gitlab-registry.cern.ch/atlas/athena/analysisbase:$RELEASE" \
             bash /workdir/func_adl_xaod_types/scripts/build_run_incontainer.sh types.yaml
@@ -40,13 +40,13 @@ jobs:
           path: model
       - name: Test the Python generator
         if: inputs.release == '22.2.113'
-        working-directory: func_adl_servicex_type_generator
+        working-directory: python-package-generator
         run: |
           pip install -e '.[test]'
           python -m pytest -q
       - name: Build personal test distributions
         run: |
-          pip install -e ./func_adl_servicex_type_generator build
+          pip install -e ./python-package-generator build
           sx_type_gen model/types.yaml --version "0.1.0a${GITHUB_RUN_NUMBER}" \
             --distribution-prefix rogerjanusiak-test- --output_directory generated
           python -m build generated --outdir "$PWD/dist"

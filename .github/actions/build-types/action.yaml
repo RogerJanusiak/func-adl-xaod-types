@@ -23,7 +23,7 @@ runs:
     - name: Install dependencies for Base Package
       shell: bash
       run: |
-        pip install -e .
+        pip install -e ./release-coordinator
     - name: Install func_adl_servicex_type_generator
       uses: actions/checkout@v4
       with:

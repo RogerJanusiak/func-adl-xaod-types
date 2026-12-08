@@ -1,6 +1,14 @@
 # ATLAS xAOD type packages for func_adl
 
-This personal repository builds and tests the typed Python packages for ATLAS AnalysisBase R21, R22, and R25. The release coordinator lives at the repository root. The C++ extractor in `func-adl-types-atlas/` generates the YAML type model. The Python renderer in `func_adl_servicex_type_generator/` turns the YAML into an installable package. The [xAOD query backend](https://github.com/iris-hep/func_adl_xAOD) is installed as a dependency.
+This personal repository builds and tests the typed Python packages for ATLAS AnalysisBase R21, R22, and R25.
+
+| Directory | Role |
+| --- | --- |
+| [`atlas-type-extractor/`](atlas-type-extractor/) | Extracts ATLAS type information from AnalysisBase into YAML. |
+| [`python-package-generator/`](python-package-generator/) | Turns the YAML into installable typed Python packages. |
+| [`release-coordinator/`](release-coordinator/) | Provides the local `atlas_release_type_builder` command. |
+
+The GitHub Actions build and release workflows live in [`.github/workflows/`](.github/workflows/). The [xAOD query backend](https://github.com/iris-hep/func_adl_xAOD) is installed as a dependency.
 
 Each upstream default branch is an ancestor of main. Branches and tags from the three sources use the prefix `history/<source-repository>/` to preserve their original commits and distinguish overlapping version numbers. The component directories retain their license files.
 

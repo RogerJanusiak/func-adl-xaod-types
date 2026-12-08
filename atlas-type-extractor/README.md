@@ -1,4 +1,4 @@
-# func-adl-types-atlas
+# ATLAS type extractor
 
 Generate the Event Data Model and types for `func_adl` for ATLAS AnalysisBase software.
 
@@ -6,8 +6,8 @@ Generate the Event Data Model and types for `func_adl` for ATLAS AnalysisBase so
 
 Most of the time you will just want to run this on a new version of an `AnalysisBase` release. This can be done by doing the following steps:
 
-1. Clone this repo
-1. On Windows, run the PowerShell script found in the `scripts` directory: `<path-to-script>/build_xaod_edm.ps1 21.2.184 184.yaml`.
+1. Clone the repository and open the `atlas-type-extractor` directory.
+1. On Windows, run the PowerShell script found in the `scripts` directory: `./scripts/build_xaod_edm.ps1 21.2.184 184.yaml`.
 
 The `yaml` file will be written out in your local directory and is ready for input into the `python` `func_adl` builder, `func_adl_servicex_type_generator`.
 
@@ -37,9 +37,9 @@ Running inside the container is very easy.
 You'll get output that looks something like this:
 
 ```bash
-[bash][atlas AnalysisBase-21.2.184]:func-adl-types-atlas > ./scripts/run_on_atlas_containers.sh > test1.txt 
-[bash][atlas AnalysisBase-21.2.247]:func-adl-types-atlas > 
-[bash][atlas AnalysisBase-21.2.247]:func-adl-types-atlas > ./scripts/run_on_atlas_containers.sh > test1.yaml
+[bash][atlas AnalysisBase-21.2.184]:atlas-type-extractor > ./scripts/run_on_atlas_containers.sh > test1.txt
+[bash][atlas AnalysisBase-21.2.247]:atlas-type-extractor >
+[bash][atlas AnalysisBase-21.2.247]:atlas-type-extractor > ./scripts/run_on_atlas_containers.sh > test1.yaml
 ERROR: Cannot translate class 'xAOD::CaloRingsAuxContainer': ROOT's type system doesn't have it loaded as a class.
 ERROR: Cannot translate class 'xAOD::RingSetAuxContainer': ROOT's type system doesn't have it loaded as a class.
 ERROR: Cannot translate class 'xAOD::CaloRingsContainer': ROOT's type system doesn't have it loaded as a class.
@@ -93,11 +93,7 @@ That said, some classes of things are missing:
 
 ## Releasing New Versions
 
-After merging your changes here are the steps to release new versions:
-
-1. Create a new release and tag for the version in this repo
-2. Edit the release.yaml found in the [Type Generator Repository](https://github.com/iris-hep/func_adl_type_generator) to the version of the new tag created and commit these changes to main.
-3. Follow the release steps in the the Type Generator repo to release through there.
+The release workflow builds the extractor from the same checkout as the Python package generator. Follow the [release instructions](../README.md#test-a-release).
 
 ## Supported Releases
 

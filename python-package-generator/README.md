@@ -1,4 +1,4 @@
-# func_adl_servicex_type_generator
+# Python package generator
 
  Given a description `yaml` file, generate a set of types and datasets for ServiceX
 
@@ -41,18 +41,9 @@ options:
 
 ## Building a new type package for a new AnalysisBase Release
 
-You'll need to setup:
+Use the [ATLAS type extractor](../atlas-type-extractor/) to create the type YAML. From the repository root, install the generator with `python -m pip install -e ./python-package-generator`. Then run `sx_type_gen 184.yaml --version 1.1.0b2 --output_directory generated`.
 
-* The `func-adl-types-atlas` package will need to be checked out
-* This package, `func_adl_servicex_type_generator` will need to be `pip install`ed
-
-Then follow these steps:
-
-1. Build the type file for a given atlas release: `func-adl-types-atlas\scripts\build_xaod_edm.ps1 21.2.184 184.yaml`
-1. Build the package `sx_type_gen 184.yaml --version 1.X.XaX --output_directory <dir>`.
-1. Publish the package. Use a shell that has `poetry` installed
-   * `poetry build`
-   * `poetry publish`
+Follow the [release instructions](../README.md#test-a-release) to build, validate, and publish distributions through GitHub Actions.
 
 ## How this works
 
@@ -107,15 +98,10 @@ This package is now in production. Below is a good list of features that were bu
 
 ## Development
 
-This package is using `poetry`. As of writing, the following works on windows (the latest version of poetry is broken on windows):
+From the repository root, install the package in a Python environment and run its tests:
 
 ```bash
-pip install poetry==1.1.7
-cd func_adl_servicex_type_generator
-poetry env use python
-poetry install
-poetry shell
-code .
+cd python-package-generator
+python -m pip install -e '.[test]'
+python -m pytest
 ```
-
-All tests should run out of the box with `pytest`. Everything on master should always pass all tests and have excellent code coverage. Work should occur on branches.
