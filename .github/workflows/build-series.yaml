@@ -12,14 +12,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install ATLAS tooling
+        run: python -m pip install -e .
       - name: Extract the type model in AnalysisBase
-        run: |
-          mkdir -m 777 model
-          docker run --rm -v "$PWD/atlas-type-extractor:/workdir/func_adl_xaod_types:ro" \
-            -v "$PWD/model:/workdir/output:rw" \
-            "gitlab-registry.cern.ch/atlas/athena/analysisbase:$RELEASE" \
-            bash /workdir/func_adl_xaod_types/scripts/build_run_incontainer.sh types.yaml
-          test -s model/types.yaml
+        run: xaod-types extract "$RELEASE" model/types.yaml
       - uses: actions/upload-artifact@v4
         with:
           name: yaml-${{ inputs.release }}
@@ -38,24 +37,19 @@ jobs:
         with:
           name: yaml-${{ inputs.release }}
           path: model
+      - name: Install ATLAS tooling
+        env:
+          TOOLING_EXTRAS: ${{ inputs.release == '22.2.113' && '.[dev]' || '.' }}
+        run: python -m pip install -e "$TOOLING_EXTRAS"
       - name: Test the Python generator
         if: inputs.release == '22.2.113'
-        working-directory: python-package-generator
-        run: |
-          pip install -e '.[test]'
-          python -m pytest -q
+        run: python -m pytest -q python-package-generator/tests
       - name: Build personal test distributions
         run: |
-          pip install -e ./python-package-generator build
-          sx_type_gen model/types.yaml --version "0.1.0a${GITHUB_RUN_NUMBER}" \
-            --distribution-prefix rogerjanusiak-test- --output_directory generated
-          python -m build generated --outdir "$PWD/dist"
+          xaod-types build model/types.yaml --version "0.1.0a${GITHUB_RUN_NUMBER}" \
+            --distribution-prefix rogerjanusiak-test- --dist-dir dist
       - name: Run a real query using the installed wheel
-        run: |
-          python -m venv "$RUNNER_TEMP/query-env"
-          source "$RUNNER_TEMP/query-env/bin/activate"
-          pip install dist/*.whl 'func-adl-xAOD[local]' uproot
-          python ci/query.py "$RELEASE"
+        run: xaod-types test "$RELEASE" dist/*.whl
       - uses: actions/upload-artifact@v4
         with:
           name: dist-${{ inputs.release }}

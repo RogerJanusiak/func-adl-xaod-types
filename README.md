@@ -6,11 +6,30 @@ This personal repository builds and tests the typed Python packages for ATLAS An
 | --- | --- |
 | [`atlas-type-extractor/`](atlas-type-extractor/) | Extracts ATLAS type information from AnalysisBase into YAML. |
 | [`python-package-generator/`](python-package-generator/) | Turns the YAML into installable typed Python packages. |
-| [`release-coordinator/`](release-coordinator/) | Provides the local `atlas_release_type_builder` command. |
+| [`release-coordinator/`](release-coordinator/) | Provides the shared `xaod-types` command and the installed-wheel query check. |
 
 The GitHub Actions build and release workflows live in [`.github/workflows/`](.github/workflows/). The [xAOD query backend](https://github.com/iris-hep/func_adl_xAOD) is installed as a dependency.
 
 Each upstream default branch is an ancestor of main. Branches and tags from the three sources use the prefix `history/<source-repository>/` to preserve their original commits and distinguish overlapping version numbers. The component directories retain their license files.
+
+## Develop locally
+
+Install the internal tooling once from the repository root:
+
+```bash
+python -m pip install -e '.[dev]'
+python -m pytest python-package-generator/tests
+```
+
+The same CLI runs locally and in GitHub Actions. Extraction and query execution use Docker with the release's AnalysisBase image. The example builds R22 into a dedicated output directory.
+
+```bash
+xaod-types extract 22.2.113 model/types.yaml
+xaod-types build model/types.yaml --version 0.1.0a1 --dist-dir dist/r22
+xaod-types test 22.2.113 dist/r22/*.whl
+```
+
+The `test` command installs the selected wheel and query runtime into a temporary environment. Use `xaod-types --help` for the available commands. For a locally generated test distribution name, pass `--distribution-prefix rogerjanusiak-test-` to `build`.
 
 ## Test a release
 

@@ -1,3 +1,4 @@
+import shutil
 import subprocess
 import sys
 from zipfile import ZipFile
@@ -26,7 +27,7 @@ from func_adl_servicex_type_generator.package import (
 
 @pytest.fixture
 def template_path():
-    yield Path("./template")
+    yield Path(__file__).resolve().parents[1] / "template"
 
 
 def test_template_package(tmp_path, template_path):
@@ -40,10 +41,15 @@ def test_template_package(tmp_path, template_path):
         "collections": [],
         "metadata": {},
     }
-    assert template_path.exists()
+    installed_templates = tmp_path / "template"
+    shutil.copytree(template_path, installed_templates)
+    cache = installed_templates / "package" / "src" / "__pycache__"
+    cache.mkdir(exist_ok=True)
+    (cache / "template.pyc").write_bytes(b"\xff")
     output_path = tmp_path / "my_package"
 
-    template_package_scaffolding(data, template_path, output_path, [])
+    template_package_scaffolding(data, installed_templates, output_path, [])
+    assert not list(output_path.rglob("*.pyc"))
 
     # Make sure basics are there
     assert output_path.exists()

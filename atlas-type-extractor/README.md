@@ -4,14 +4,14 @@ Generate the Event Data Model and types for `func_adl` for ATLAS AnalysisBase so
 
 ## Usage
 
-Most of the time you will just want to run this on a new version of an `AnalysisBase` release. This can be done by doing the following steps:
+From the repository root, install the tooling and run the extractor with Docker:
 
-1. Clone the repository and open the `atlas-type-extractor` directory.
-1. On Windows, run the PowerShell script found in the `scripts` directory: `./scripts/build_xaod_edm.ps1 21.2.184 184.yaml`.
+```bash
+python -m pip install -e .
+xaod-types extract 22.2.113 model/types.yaml
+```
 
-The `yaml` file will be written out in your local directory and is ready for input into the `python` `func_adl` builder, `func_adl_servicex_type_generator`.
-
-The output will look very much like what you see below in the Development section, with a C++ `cmake` build preceding it.
+The resulting YAML is the input to the [Python package generator](../python-package-generator/).
 
 ## Development
 

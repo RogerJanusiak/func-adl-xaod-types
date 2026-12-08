@@ -20,6 +20,8 @@ FIXTURES = (
 
 def check(release: str, directory: Path) -> None:
     series = release.split(".")[0]
+    if series not in {"21", "22", "25"}:
+        raise ValueError(f"No reference query for AnalysisBase {release}")
     types = import_module(f"func_adl_servicex_xaodr{series}")
     events = types.FuncADLQuery()
     if series == "21":

@@ -94,8 +94,10 @@ def generate_package(
         "release_series": release_series,
     }
 
-    template_path = Path(__file__).parent / ".." / "template"
-    assert template_path.exists()
+    package_dir = Path(__file__).resolve().parent
+    template_path = package_dir / "template"
+    if not template_path.is_dir():
+        template_path = package_dir.parent / "template"  # Editable checkout.
     output_path = output_directory
 
     template_package_scaffolding(template_data, template_path, output_path, data.files)

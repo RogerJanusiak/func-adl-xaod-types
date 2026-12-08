@@ -13,7 +13,7 @@ Produce a analysis-focused python package that:
 
 ## Usage
 
-After `pip install`ing this package, the following command will write out a package in the parent directory:
+After installing the tooling from the repository root, the following command will write out a package in the parent directory:
 
 ```bash
 sx_type_gen <path-to-type-yaml-file> --version 1.1.0b2 [--output_directory <dir-for-output>]
@@ -41,7 +41,7 @@ options:
 
 ## Building a new type package for a new AnalysisBase Release
 
-Use the [ATLAS type extractor](../atlas-type-extractor/) to create the type YAML. From the repository root, install the generator with `python -m pip install -e ./python-package-generator`. Then run `sx_type_gen 184.yaml --version 1.1.0b2 --output_directory generated`.
+Use the [ATLAS type extractor](../atlas-type-extractor/) to create the type YAML. From the repository root, install the tooling with `python -m pip install -e .`. Then run `sx_type_gen 184.yaml --version 1.1.0b2 --output_directory generated`.
 
 Follow the [release instructions](../README.md#test-a-release) to build, validate, and publish distributions through GitHub Actions.
 
@@ -101,7 +101,6 @@ This package is now in production. Below is a good list of features that were bu
 From the repository root, install the package in a Python environment and run its tests:
 
 ```bash
-cd python-package-generator
-python -m pip install -e '.[test]'
-python -m pytest
+python -m pip install -e '.[dev]'
+python -m pytest python-package-generator/tests
 ```

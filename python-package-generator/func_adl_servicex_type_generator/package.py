@@ -77,7 +77,8 @@ def template_package_scaffolding(
     template_data = dict(data)
 
     # Generate the package
-    for t in loader.list_templates():
+    # Installing the tooling wheel can byte-compile Python files in the templates.
+    for t in env.list_templates(filter_func=lambda name: not name.endswith(".pyc")):
         template = env.get_template(t)
         output_file = output_path / t
         output_file.parent.mkdir(parents=True, exist_ok=True)

@@ -3,8 +3,10 @@ import pytest
 from func_adl_servicex_type_generator.loader import load_yaml
 
 
+FIXTURES = Path(__file__).resolve().parent
+
 def test_load_full_file():
-    data = load_yaml(Path("./tests/xaod_r21_1.yaml"))
+    data = load_yaml(FIXTURES / "xaod_r21_1.yaml")
 
     collection_dict = {c.name: c for c in data.collections}
     classes_dict = {c.name: c for c in data.classes}
@@ -73,7 +75,7 @@ def test_load_full_file():
 
 
 def test_load_container_types():
-    data = load_yaml(Path("./tests/xaod_r21_1.yaml"))
+    data = load_yaml(FIXTURES / "xaod_r21_1.yaml")
     classes_dict = {c.name: c for c in data.classes}
 
     non_container = classes_dict["xAOD.Jet_v1"]
@@ -87,7 +89,7 @@ def test_load_container_types():
 
 
 def test_load_with_enums():
-    data = load_yaml(Path("./tests/xaod_r21_small.yaml"))
+    data = load_yaml(FIXTURES / "xaod_r21_small.yaml")
     classes_dict = {c.name: c for c in data.classes}
 
     assert "xAOD.CaloCluster_v1" in classes_dict
@@ -103,7 +105,7 @@ def test_load_with_enums():
     assert 12 == [v.value for v in enum.values if v.name == "Topo_633"][0]
 
 
-@pytest.mark.parametrize("yaml_file", Path("./tests").glob("*.yaml"))
+@pytest.mark.parametrize("yaml_file", sorted(FIXTURES.glob("*.yaml")))
 def test_load_all_test_files(yaml_file):
     data = load_yaml(yaml_file)
     assert data is not None
