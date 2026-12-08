@@ -1,11 +1,10 @@
 {
-    "cSpell.words": [
-        "calib",
-        "pypi",
-        "uncalib"
-    ],
-    "flake8.args": [
-        "--max-line-length",
-        "99"
-    ]
+    "cmake.sourceDirectory": "${workspaceFolder}/src/func_adl_types_atlas/native",
+    "cmake.buildDirectory": "${workspaceFolder}/src/func_adl_types_atlas/native/build",
+    "cmake.configureOnOpen": false,
+    "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
+    "python.testing.pytestEnabled": true,
+    "python.testing.pytestArgs": ["tests"],
+    "flake8.args": ["--max-line-length", "99"],
+    "cSpell.words": ["calib", "pypi", "servicex", "uncalib", "xaod"]
 }

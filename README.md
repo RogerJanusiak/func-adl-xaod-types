@@ -1,27 +1,17 @@
 # ATLAS xAOD type packages for func_adl
 
-This personal repository builds and tests the typed Python packages for ATLAS AnalysisBase R21, R22, and R25.
-
-| Directory | Role |
-| --- | --- |
-| [`atlas-type-extractor/`](atlas-type-extractor/) | Extracts ATLAS type information from AnalysisBase into YAML. |
-| [`python-package-generator/`](python-package-generator/) | Turns the YAML into installable typed Python packages. |
-| [`release-coordinator/`](release-coordinator/) | Provides the shared `xaod-types` command and the installed-wheel query check. |
-
-The GitHub Actions build and release workflows live in [`.github/workflows/`](.github/workflows/). The [xAOD query backend](https://github.com/iris-hep/func_adl_xAOD) is installed as a dependency.
-
-Each upstream default branch is an ancestor of main. Branches and tags from the three sources use the prefix `history/<source-repository>/` to preserve their original commits and distinguish overlapping version numbers. The component directories retain their license files.
+`func-adl-atlas-xaod-tooling` turns the C++ types in an ATLAS AnalysisBase release into a typed Python package for that series. The `xaod-types` command extracts a YAML model, builds the distribution, and checks the installed wheel by running a jet query with the [xAOD query backend](https://github.com/iris-hep/func_adl_xAOD).
 
 ## Develop locally
 
-Install the internal tooling once from the repository root:
+From the repository root, install the tooling with Python 3.10 or later and run the Python tests.
 
 ```bash
 python -m pip install -e '.[dev]'
-python -m pytest python-package-generator/tests
+python -m pytest
 ```
 
-The same CLI runs locally and in GitHub Actions. Extraction and query execution use Docker with the release's AnalysisBase image. The example builds R22 into a dedicated output directory.
+For a full R22 build, start Docker and run the commands below. Extraction compiles the C++ code and runs CTest inside the matching AnalysisBase image before writing the YAML. The build step can also run independently from an existing YAML model.
 
 ```bash
 xaod-types extract 22.2.113 model/types.yaml
@@ -29,19 +19,45 @@ xaod-types build model/types.yaml --version 0.1.0a1 --dist-dir dist/r22
 xaod-types test 22.2.113 dist/r22/*.whl
 ```
 
-The `test` command installs the selected wheel and query runtime into a temporary environment. Use `xaod-types --help` for the available commands. For a locally generated test distribution name, pass `--distribution-prefix rogerjanusiak-test-` to `build`.
+The query check creates a fresh Python environment, installs the wheel, and compares the first jet's transverse momentum with a reference value. To build under a personal PyPI distribution name, pass `--distribution-prefix rogerjanusiak-test-` to `build`. Use a separate environment for each test installation because it provides the same import name as the corresponding production package.
+
+## Where to make changes
+
+| To change | Go to |
+| --- | --- |
+| Which ATLAS classes, methods, and calibration metadata enter the YAML | [Extractor and C++ tests](src/func_adl_types_atlas/native/) |
+| How the YAML becomes Python code, package metadata, and user documentation | [Renderer and Jinja templates](src/func_adl_servicex_type_generator/) |
+| The CLI and the installed-wheel query | [Release commands](src/func_adl_type_generator/) |
+| Generator tests and sample YAML models | [Python tests](tests/) |
+| Release selection, build order, or publication | [GitHub Actions](.github/workflows/) |
+
+The extractor follows types reachable from ATLAS collections. ROOT reflection limits which typedefs and template classes it can translate. The extractor reports omitted classes and methods on standard error.
+
+For native development, open the repository root in the included VS Code dev container. In a terminal with the AnalysisBase environment active, build and test the extractor directly.
+
+```bash
+cd src/func_adl_types_atlas/native
+cmake -S . -B build
+cmake --build build
+(cd build && ctest --output-on-failure)
+```
 
 ## Test a release
 
-1. In **Actions → xAOD type packages → Run workflow**, select `main` and leave the upload box unchecked for a dry run. Pull requests to main run R22. Manual runs build R21 (21.2.283), R22 (22.2.113), and R25 (25.2.80).
-2. Each series extracts fresh YAML, builds a wheel and source distribution, installs the wheel in a clean environment, and runs a jet query using its generated types. The expected first jet momentum comes from the backend's reference tests. R25 exercises the same PHYSLITE input as R22 in the R25 container. The workflow saves the model and the tested distribution files as Actions artifacts.
-3. Configure [PyPI Trusted Publishing](https://pypi.org/manage/account/publishing/) using owner `RogerJanusiak`, repository `func-adl-xaod-types`, and workflow `release.yaml`. Use the environment shown for each distribution. PyPI needs a distinct publisher configuration for each new project. For an existing project, add the publisher under **Manage project → Publishing**.
-4. Start a new run with **Upload the three verified test distributions to PyPI** checked. After all three query jobs pass, each publish job uploads its own wheel and source distribution to PyPI. Each new workflow run receives a distinct prerelease version.
+In **Actions → xAOD type packages → Run workflow**, choose `main` and leave the upload box unchecked for a dry run. Pull requests exercise R22. Manual runs exercise all three series.
 
-| PyPI distribution | GitHub environment | Python import |
-| --- | --- | --- |
-| rogerjanusiak-test-func-adl-servicex-xaodr21 | `pypi` | func_adl_servicex_xaodr21 |
-| rogerjanusiak-test-func-adl-servicex-xaodr22 | `pypi-r22` | func_adl_servicex_xaodr22 |
-| rogerjanusiak-test-func-adl-servicex-xaodr25 | `pypi-r25` | func_adl_servicex_xaodr25 |
+CI builds the tooling wheel from its source distribution and runs the Python tests against that wheel. Each series installs the same tooling wheel, runs CTest, extracts fresh YAML, builds a series-specific wheel and source distribution, and runs the installed-wheel query. R22 and R25 use the same PHYSLITE reference input in their respective AnalysisBase containers. CI saves the YAML and the verified distribution files as workflow artifacts.
 
-Use a fresh Python environment when testing these distributions because they intentionally provide the production import names. GitHub runs the R22 check on pull requests. Enforcing it as a merge requirement on this private personal repository requires a GitHub plan that supports branch protection.
+| AnalysisBase release | PyPI test distribution | GitHub environment | Python import |
+| --- | --- | --- | --- |
+| 21.2.283 | rogerjanusiak-test-func-adl-servicex-xaodr21 | `pypi` | `func_adl_servicex_xaodr21` |
+| 22.2.113 | rogerjanusiak-test-func-adl-servicex-xaodr22 | `pypi-r22` | `func_adl_servicex_xaodr22` |
+| 25.2.80 | rogerjanusiak-test-func-adl-servicex-xaodr25 | `pypi-r25` | `func_adl_servicex_xaodr25` |
+
+To publish to PyPI, check **Upload the three verified test distributions to PyPI** when starting a manual run on `main`. After all three queries pass, each publish job uploads the tested files for its own distribution. The run number supplies the prerelease number. Each [PyPI Trusted Publisher](https://pypi.org/manage/account/publishing/) uses owner `RogerJanusiak`, repository `func-adl-xaod-types`, workflow `release.yaml`, and the environment in the table.
+
+## History and licensing
+
+The three upstream default branches are ancestors of `main`. Their original branches and tags use the prefix `history/<source-repository>/`. The Python import namespaces and historical CLI names remain available for existing callers. The legacy coordinator's `test` command runs the same installed-wheel jet query as `xaod-types test`.
+
+The [license overview](LICENSE) maps the upstream components to the [Apache and MIT license texts](LICENSES/). The template's `pyproject.toml.jinja` supplies metadata for the generated analysis packages.

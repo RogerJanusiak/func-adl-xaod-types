@@ -1,0 +1,15 @@
+# {{ distribution_name | default(package_name) }}
+
+This package provides the typed datasets and metadata for {{ package_info_description }}.
+Install the distribution and use its Python import name in your analysis.
+
+```bash
+python -m pip install "{{ distribution_name | default(package_name) }}=={{ package_version }}"
+```
+
+```python
+from {{ package_name }} import FuncADLQuery
+```
+
+See the [func_adl examples](https://iris-hep.org/func_adl/) and the
+[ATLAS xAOD type generator](https://github.com/RogerJanusiak/func-adl-xaod-types).

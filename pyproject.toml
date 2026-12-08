@@ -9,7 +9,7 @@ description = "Build and test the typed func_adl packages for ATLAS AnalysisBase
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0 AND MIT"
-license-files = ["LICENSE", "atlas-type-extractor/LICENSE", "python-package-generator/LICENSE"]
+license-files = ["LICENSE", "LICENSES/*.txt"]
 authors = [{ name = "Gordon Watts", email = "gwatts@uw.edu" }]
 dependencies = ["build", "Jinja2>=3.0.2", "PyYAML>=6.0", "rich"]
 
@@ -29,19 +29,11 @@ atlas_release_type_builder = "func_adl_type_generator.atlas_release_type_builder
 atlas_type_file_generator = "func_adl_types_atlas.build_xaod_edm:main"
 sx_type_gen = "func_adl_servicex_type_generator.generator:run"
 
-[tool.hatch.build.targets.wheel]
-packages = [
-    "atlas-type-extractor/func_adl_types_atlas",
-    "python-package-generator/func_adl_servicex_type_generator",
-    "release-coordinator/func_adl_type_generator",
-]
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/LICENSES", "/LICENSE", "/README.md", "/pyproject.toml"]
 
-[tool.hatch.build.targets.wheel.force-include]
-"atlas-type-extractor/CMakeLists.txt" = "func_adl_types_atlas/_sources/CMakeLists.txt"
-"atlas-type-extractor/bin" = "func_adl_types_atlas/_sources/bin"
-"atlas-type-extractor/include" = "func_adl_types_atlas/_sources/include"
-"atlas-type-extractor/metadata" = "func_adl_types_atlas/_sources/metadata"
-"atlas-type-extractor/scripts" = "func_adl_types_atlas/_sources/scripts"
-"atlas-type-extractor/src" = "func_adl_types_atlas/_sources/src"
-"atlas-type-extractor/tests" = "func_adl_types_atlas/_sources/tests"
-"python-package-generator/template" = "func_adl_servicex_type_generator/template"
+[tool.hatch.build.targets.wheel]
+packages = ["src/func_adl_servicex_type_generator", "src/func_adl_type_generator", "src/func_adl_types_atlas"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,10 @@
+{
+    "name": "ATLAS AnalysisBase",
+    "build": { "dockerfile": "Dockerfile" },
+    "customizations": {
+        "vscode": {
+            "extensions": ["ms-vscode.cpptools", "ms-vscode.cmake-tools"],
+            "settings": { "cmake.configureOnOpen": true }
+        }
+    }
+}

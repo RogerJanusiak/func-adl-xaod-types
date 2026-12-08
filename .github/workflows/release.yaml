@@ -13,18 +13,41 @@ permissions:
   contents: read
 
 jobs:
+  tooling:
+    name: Build and test the tooling wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install build
+      - run: python -m build
+      - name: Test the tooling installed from its wheel
+        run: |
+          wheel=(dist/*.whl)
+          python -m pip install "${wheel[0]}[dev]"
+          python -m pytest -q
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tooling-wheel
+          path: dist/*.whl
+          if-no-files-found: error
   r22:
     name: R22
+    needs: tooling
     uses: ./.github/workflows/build-series.yaml
     with:
       release: 22.2.113
   r21:
     if: github.event_name == 'workflow_dispatch'
+    needs: tooling
     uses: ./.github/workflows/build-series.yaml
     with:
       release: 21.2.283
   r25:
     if: github.event_name == 'workflow_dispatch'
+    needs: tooling
     uses: ./.github/workflows/build-series.yaml
     with:
       release: 25.2.80
