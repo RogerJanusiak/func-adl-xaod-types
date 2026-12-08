@@ -1,6 +1,6 @@
 {
-    "cmake.sourceDirectory": "${workspaceFolder}/src/func_adl_types_atlas/native",
-    "cmake.buildDirectory": "${workspaceFolder}/src/func_adl_types_atlas/native/build",
+    "cmake.sourceDirectory": "${workspaceFolder}/src/atlas_type_extractor/native",
+    "cmake.buildDirectory": "${workspaceFolder}/src/atlas_type_extractor/native/build",
     "cmake.configureOnOpen": false,
     "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
     "python.testing.pytestEnabled": true,

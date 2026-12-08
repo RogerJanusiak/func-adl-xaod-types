@@ -1,11 +1,11 @@
 This repository combines code distributed under two licenses.
 
 * The ATLAS extractor, including its native sources and metadata
-  (src/func_adl_types_atlas), originated in iris-hep/func-adl-types-atlas.
-  The Python renderer (src/func_adl_servicex_type_generator) and its tests
+  (src/atlas_type_extractor), originated in iris-hep/func-adl-types-atlas.
+  The Python renderer (src/python_package_generator) and its tests
   originated in iris-hep/func_adl_servicex_type_generator. Both upstreams
   carry the same MIT license and copyright notice, reproduced in LICENSES/MIT.txt.
-* The release coordinator (src/func_adl_type_generator) originated in
+* The release coordinator (src/release_coordinator) originated in
   iris-hep/func_adl_type_generator under the Apache License, Version 2.0.
   Its license text is reproduced in LICENSES/Apache-2.0.txt.
 

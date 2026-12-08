@@ -25,18 +25,20 @@ The query check installs the wheel in a fresh environment, compiles the generate
 
 | To change | Go to |
 | --- | --- |
-| Which ATLAS classes, methods, and calibration metadata enter the YAML | [Extractor and C++ tests](src/func_adl_types_atlas/native/) |
-| How the YAML becomes Python code, package metadata, and user documentation | [Renderer and Jinja templates](src/func_adl_servicex_type_generator/) |
-| The CLI and the installed-wheel query | [Release commands](src/func_adl_type_generator/) |
+| Which ATLAS classes, methods, and calibration metadata enter the YAML | [Extractor and C++ tests](src/atlas_type_extractor/native/) |
+| How the YAML becomes Python code, package metadata, and user documentation | [Renderer and Jinja templates](src/python_package_generator/) |
+| The CLI and the installed-wheel query | [Release commands](src/release_coordinator/) |
 | Generator tests and sample YAML models | [Python tests](tests/) |
 | Release selection, build order, or publication | [GitHub Actions](.github/workflows/) |
+
+The source folders are named for their roles. The root `pyproject.toml` maps them to their historical Python import names for both editable installs and wheels.
 
 The extractor follows types reachable from ATLAS collections. ROOT reflection limits which typedefs and template classes it can translate. The extractor reports omitted classes and methods on standard error. The Python renderer omits methods whose C++ names cannot be used as Python identifiers, such as `std::locale::global`.
 
 For native development, open the repository root in the included VS Code dev container. In a terminal with the AnalysisBase environment active, build and test the extractor directly.
 
 ```bash
-cd src/func_adl_types_atlas/native
+cd src/atlas_type_extractor/native
 cmake -S . -B build
 cmake --build build
 (cd build && ctest --output-on-failure)

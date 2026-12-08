@@ -6,7 +6,7 @@
             "type": "cppdbg",
             "request": "launch",
             "program": "${command:cmake.launchTargetPath}",
-            "cwd": "${workspaceFolder}/src/func_adl_types_atlas/native/build",
+            "cwd": "${workspaceFolder}/src/atlas_type_extractor/native/build",
             "MIMode": "gdb"
         }
     ]

@@ -1,6 +1,6 @@
 [build-system]
-requires = ["hatchling>=1.27"]
-build-backend = "hatchling.build"
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "func-adl-atlas-xaod-tooling"
@@ -29,11 +29,32 @@ atlas_release_type_builder = "func_adl_type_generator.atlas_release_type_builder
 atlas_type_file_generator = "func_adl_types_atlas.build_xaod_edm:main"
 sx_type_gen = "func_adl_servicex_type_generator.generator:run"
 
-[tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/LICENSES", "/LICENSE", "/README.md", "/pyproject.toml"]
+# Keep the public import names when installing the role-named source directories.
+[tool.setuptools]
+include-package-data = false
+packages = ["func_adl_types_atlas", "func_adl_servicex_type_generator", "func_adl_type_generator"]
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/func_adl_servicex_type_generator", "src/func_adl_type_generator", "src/func_adl_types_atlas"]
+[tool.setuptools.package-dir]
+func_adl_types_atlas = "src/atlas_type_extractor"
+func_adl_servicex_type_generator = "src/python_package_generator"
+func_adl_type_generator = "src/release_coordinator"
+
+[tool.setuptools.package-data]
+func_adl_types_atlas = [
+    "native/CMakeLists.txt",
+    "native/bin/*.cpp",
+    "native/include/*.hpp",
+    "native/metadata/**/*.py",
+    "native/metadata/**/*.yaml",
+    "native/metadata/**/*.jinja",
+    "native/scripts/*.sh",
+    "native/scripts/*.ps1",
+    "native/scripts/*.txt",
+    "native/src/*.cpp",
+    "native/tests/*.cpp",
+    "native/tests/metadata/**/*.py",
+]
+func_adl_servicex_type_generator = ["template/**/*.jinja"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
