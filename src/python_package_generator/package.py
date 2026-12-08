@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 import jinja2
+from markupsafe import Markup
 
 from func_adl_servicex_type_generator.class_utils import (
     class_ns_as_path,
@@ -31,7 +32,7 @@ def subrender_filter(context, value):
     _template = context.eval_ctx.environment.from_string(value)
     result = _template.render(**context)
     if context.eval_ctx.autoescape:
-        result = jinja2.Markup(result)  # type: ignore
+        result = Markup(result)
     return result
 
 

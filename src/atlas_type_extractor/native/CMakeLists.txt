@@ -89,3 +89,11 @@ gtest_discover_tests(t_xaod_helpers)
 gtest_discover_tests(t_class_info)
 gtest_discover_tests(t_translate)
 gtest_discover_tests(t_metadata_file_finder)
+
+add_executable(t_extractor_support tests/t_extractor_support.cpp)
+target_include_directories(t_extractor_support SYSTEM BEFORE PRIVATE ${func_adl_gtest_include_dir})
+target_link_libraries(t_extractor_support wraper_generators gtest_main gtest stdc++fs)
+gtest_discover_tests(t_extractor_support)
+
+add_test(NAME generate_types.requires_class COMMAND generate_types)
+set_tests_properties(generate_types.requires_class PROPERTIES WILL_FAIL TRUE)

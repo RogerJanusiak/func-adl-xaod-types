@@ -11,10 +11,11 @@ requires-python = ">=3.10"
 license = "Apache-2.0 AND MIT"
 license-files = ["LICENSE", "LICENSES/*.txt"]
 authors = [{ name = "Gordon Watts", email = "gwatts@uw.edu" }]
-dependencies = ["build", "Jinja2>=3.0.2", "PyYAML>=6.0", "rich"]
+dependencies = ["build", "Jinja2>=3.0.2", "MarkupSafe", "PyYAML>=6.0", "rich"]
 
 [project.optional-dependencies]
 dev = [
+    "func-adl",
     "pytest>=7.2.0",
     "pytest-mock>=3.10.0",
     "pytest-cov>=4.0.0",

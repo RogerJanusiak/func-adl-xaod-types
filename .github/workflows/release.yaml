@@ -27,7 +27,7 @@ jobs:
         run: |
           wheel=(dist/*.whl)
           python -m pip install "${wheel[0]}[dev]"
-          python -m pytest -q
+          python -m pytest -q --cov=func_adl_types_atlas --cov=func_adl_servicex_type_generator --cov=func_adl_type_generator --cov-report=term-missing
       - uses: actions/upload-artifact@v4
         with:
           name: tooling-wheel
