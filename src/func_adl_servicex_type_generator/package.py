@@ -1,3 +1,4 @@
+import keyword
 import logging
 import re
 import shutil
@@ -483,8 +484,14 @@ def write_out_classes(
             }
             return result
 
-        methods = generate_methods(c.methods)
-        referenced_enums = generate_enums(c.methods)
+        def python_methods(methods: List[method_info]) -> List[method_info]:
+            # A C++ name such as std::locale::global cannot be called with
+            # Python attribute syntax. Emitting it would invalidate the module.
+            return [m for m in methods if m.name.isidentifier() and not keyword.iskeyword(m.name)]
+
+        declared_methods = python_methods(c.methods)
+        methods = generate_methods(declared_methods)
+        referenced_enums = generate_enums(declared_methods)
 
         # Methods from behavior as classes
         all_includes = [c.include_file] if c.include_file != "" else []
@@ -495,7 +502,7 @@ def write_out_classes(
             if name not in cpp_all_classes_dict:
                 raise RuntimeError(f"Unknown behavior class {name} for class {c.name}")
             methods += generate_methods(
-                cpp_all_classes_dict[name].methods, count_pointer_depth(b)
+                python_methods(cpp_all_classes_dict[name].methods), count_pointer_depth(b)
             )
             b_class = cpp_all_classes_dict[name]
             if b_class.include_file != "":
@@ -507,7 +514,6 @@ def write_out_classes(
         text = class_template_file.render(
             class_name=c_name,
             full_class_name=c.name,
-            methods=c.methods,
             include_files=all_includes,
             import_statements=import_statements,
             class_split_namespace=class_split_namespace,

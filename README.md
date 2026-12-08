@@ -19,7 +19,7 @@ xaod-types build model/types.yaml --version 0.1.0a1 --dist-dir dist/r22
 xaod-types test 22.2.113 dist/r22/*.whl
 ```
 
-The query check creates a fresh Python environment, installs the wheel, and compares the first jet's transverse momentum with a reference value. To build under a personal PyPI distribution name, pass `--distribution-prefix rogerjanusiak-test-` to `build`. Use a separate environment for each test installation because it provides the same import name as the corresponding production package.
+The query check installs the wheel in a fresh environment, compiles the generated Python modules, constructs a calibrated jet query to exercise the templates, and runs an uncalibrated jet query against a reference momentum. To build under a personal PyPI distribution name, pass `--distribution-prefix rogerjanusiak-test-` to `build`. Use a separate environment for each test installation because it provides the same import name as the corresponding production package.
 
 ## Where to make changes
 
@@ -31,7 +31,7 @@ The query check creates a fresh Python environment, installs the wheel, and comp
 | Generator tests and sample YAML models | [Python tests](tests/) |
 | Release selection, build order, or publication | [GitHub Actions](.github/workflows/) |
 
-The extractor follows types reachable from ATLAS collections. ROOT reflection limits which typedefs and template classes it can translate. The extractor reports omitted classes and methods on standard error.
+The extractor follows types reachable from ATLAS collections. ROOT reflection limits which typedefs and template classes it can translate. The extractor reports omitted classes and methods on standard error. The Python renderer omits methods whose C++ names cannot be used as Python identifiers, such as `std::locale::global`.
 
 For native development, open the repository root in the included VS Code dev container. In a terminal with the AnalysisBase environment active, build and test the extractor directly.
 

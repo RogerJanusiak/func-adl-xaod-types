@@ -689,6 +689,21 @@ def test_template_single_sx_flavors(tmp_path, template_path):
     assert 'default_config("")' not in text
 
 
+def test_cpp_method_named_global(tmp_path, template_path):
+    methods = [
+        method_info(name=name, return_type="int", arguments=[], param_arguments=[], param_helper=None)
+        for name in ("global", "size")
+    ]
+    cls = class_info("locale", "std::locale", methods, None, None, "locale")
+    write_out_classes([cls], template_path, tmp_path, "package", [""], "21")
+
+    module = tmp_path / "locale.py"
+    source = module.read_text()
+    compile(source, str(module), "exec")
+    assert "def size(" in source
+    assert "'global'" not in source
+
+
 def test_class_simple(tmp_path, template_path):
     """Write out a very simple top level class.
 

@@ -24,6 +24,11 @@ def check(release: str, directory: Path) -> None:
     if series not in {"21", "22", "25"}:
         raise ValueError(f"No reference query for AnalysisBase {release}")
     types = import_module(f"func_adl_servicex_xaodr{series}")
+    package_dir = Path(types.__file__).parent
+    for source in package_dir.rglob("*.py"):
+        # Older models store calibration Jinja templates with a .py suffix.
+        if "templates" not in source.relative_to(package_dir).parts:
+            compile(source.read_bytes(), str(source), "exec")
     events = types.FuncADLQuery()
     # Construct a calibrated query to exercise the installed Jinja resources.
     calibrated = events.SelectMany(lambda e: e.Jets(calibrate=True))
