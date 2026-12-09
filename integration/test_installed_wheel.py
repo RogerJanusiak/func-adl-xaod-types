@@ -105,7 +105,9 @@ def test_selected_jets_match_input(types, release, tmp_path):
                 j.pt() / 1000.0,
                 j.eta(),
                 j.getAttribute[cpp_float]("EMFrac"),
-                j.getAttribute[cpp_vfloat]("EnergyPerSampling"),
+                j.getAttribute[cpp_vfloat]("EnergyPerSampling").Select(
+                    lambda energy: energy / 1000.0
+                ),
             )
         )
         .AsROOTTTree("selected.root", "jets", ["pt", "eta", "emfrac", "sampling"])
@@ -133,7 +135,9 @@ def test_selected_jets_match_input(types, release, tmp_path):
         actual = transformed["jets/sampling"].array()
         np.testing.assert_array_equal(ak.num(actual), ak.num(sampling))
         assert ak.any(ak.num(sampling) > 1)
-        np.testing.assert_allclose(ak.flatten(actual), ak.flatten(sampling), rtol=1e-5)
+        np.testing.assert_allclose(
+            ak.flatten(actual), ak.flatten(sampling) / 1000.0, rtol=1e-5
+        )
         np.testing.assert_allclose(
             transformed["jets/emfrac"].array(library="np"), emfrac[mask], atol=1e-6
         )
