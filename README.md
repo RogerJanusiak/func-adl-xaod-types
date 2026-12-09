@@ -55,6 +55,21 @@ python -m pip install . dist/r22/*.whl 'func-adl-xAOD[local]' uproot pytest
 python -m pytest -v integration --atlas-release 22.2.113
 ```
 
+## Download build artifacts
+
+Open **Actions**, select a workflow, and click **Run workflow**. When the run finishes, open its summary and select the artifact under **Artifacts**.
+
+| Workflow | Download |
+| --- | --- |
+| Generate type YAML for download | Choose an AnalysisBase release. The `yaml-<release>` artifact contains `types.yaml`. |
+| Build packages for download | Download `dist-<release>` for R21, R22, or R25. Each archive contains the verified wheel and source distribution for that series. |
+
+## Merge and release requirements
+
+GitHub requires a pull request into `main` and a passing **Unit and integration tests** check on the up-to-date PR. The check covers the tooling unit tests and all three AnalysisBase series. After merge, CI tests the resulting `main` commit as well. Wait for its check to pass before creating a release tag. The repository's tag ruleset requires the same check on the tagged commit when creating or updating a tag.
+
+The PyPI workflow rebuilds and tests all three distributions in the publication run. A failed or cancelled test blocks every upload. The two download workflows are read-only.
+
 ## Test a release
 
 In **Actions → xAOD type packages → Run workflow**, choose `main` and leave the upload box unchecked for a dry run. Pull requests to `main`, published GitHub releases, and manual runs exercise all three series. Only an explicitly selected manual upload on `main` publishes to PyPI.
