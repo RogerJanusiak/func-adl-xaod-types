@@ -89,7 +89,12 @@ def test_calibrated_muon_collection(types, release, xaod_input, execute_tree):
         raw_charge = tree[bank + "AuxDyn.charge"].array()
         raw_pt = tree[bank + "AuxDyn.pt"].array()
     np.testing.assert_array_equal(ak.num(rows.charge), ak.num(rows.pt))
-    assert ak.sum(ak.num(rows.pt)) > 0
+    if r21:
+        # None of the muons in this fixed jet sample pass the Medium CP selection.
+        assert ak.sum(ak.num(raw_pt)) == 34
+        np.testing.assert_array_equal(ak.num(rows.pt), np.zeros(len(raw_pt)))
+    else:
+        assert ak.sum(ak.num(rows.pt)) > 0
     # Calibration may thin or rescale muons. Charge and event membership are conserved.
     for charge in (-1, 1):
         assert ak.all(
@@ -102,8 +107,8 @@ def test_calibrated_muon_collection(types, release, xaod_input, execute_tree):
         # R25 explicitly disables momentum recalibration for already calibrated PHYSLITE.
         for before, after in zip(ak.to_list(raw_pt / 1000), ak.to_list(rows.pt)):
             assert all(np.isclose(p, before, rtol=1e-5).any() for p in after)
-    if r21:
-        # The legacy CP sequence recalibrates the input muons. Exercise the
+    if release.startswith("22."):
+        # The R22 CP sequence recalibrates the input muons. Exercise the
         # scale variation in a separate job so nominal decorations cannot leak.
         varied = measure(
             types.calibration_support.calib_tools.query_sys_error(
