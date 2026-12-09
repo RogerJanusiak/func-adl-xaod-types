@@ -65,7 +65,8 @@ def test_calibrated_muon_collection(types, release, xaod_input, execute_tree):
     events = types.calibration_support.calib_tools.query_update(
         events,
         perform_overlap_removal=False,
-        correct_pileup=False,
+        # The R21 simulation needs PRW to decorate EventInfo.RandomRunNumber.
+        correct_pileup=r21,
         fix_daod_truth_record=False,
     )
 
