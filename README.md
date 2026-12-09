@@ -44,9 +44,20 @@ cmake --build build
 (cd build && ctest --output-on-failure)
 ```
 
+## Integration tests
+
+The [integration suite](integration/) runs against a freshly installed series wheel. It exercises trigger decisions and muon matching through the C++ backend, renders nominal and systematic calibration jobs, and compares selected jets with the original ROOT branches. The momentum, pseudorapidity, and electromagnetic energy fraction comparisons preserve jet order and check the selection and unit conversion.
+
+To reproduce a CI integration job, start Docker and use a clean Python environment with the tooling and the matching generated wheel installed. From the checkout, run:
+
+```bash
+python -m pip install . dist/r22/*.whl 'func-adl-xAOD[local]' uproot pytest
+python -m pytest -v integration --atlas-release 22.2.113
+```
+
 ## Test a release
 
-In **Actions → xAOD type packages → Run workflow**, choose `main` and leave the upload box unchecked for a dry run. Pull requests exercise R22. Manual runs exercise all three series.
+In **Actions → xAOD type packages → Run workflow**, choose `main` and leave the upload box unchecked for a dry run. Pull requests to `main`, published GitHub releases, and manual runs exercise all three series. Only an explicitly selected manual upload on `main` publishes to PyPI.
 
 CI builds the tooling wheel from its source distribution and runs the Python tests against that wheel. Each series installs the same tooling wheel, runs CTest, extracts fresh YAML, builds a series-specific wheel and source distribution, and runs the installed-wheel query. R22 and R25 use the same PHYSLITE reference input in their respective AnalysisBase containers. CI saves the YAML and the verified distribution files as workflow artifacts.
 

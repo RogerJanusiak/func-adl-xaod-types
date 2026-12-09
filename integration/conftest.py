@@ -19,4 +19,6 @@ def release(pytestconfig):
 @pytest.fixture(scope="session")
 def types(release):
     series = release.split(".")[0]
-    return importlib.import_module(f"func_adl_servicex_xaodr{series}")
+    package = importlib.import_module(f"func_adl_servicex_xaodr{series}")
+    assert package.atlas_release == release
+    return package

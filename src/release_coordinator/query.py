@@ -19,6 +19,8 @@ FIXTURES = (
 )
 
 
+R21_JETS = "xaod/jets_10_events.root"
+R21_JETS_SHA256 = "c3cdf651900337532131bc5c9012bead5d4d550590c01bd52f0fd5749e4085a0"
 PHYSLITE = "r22_xaod/100events_ttbar.FullSim.DAOD_PHYSLITE-22.2.110.pool.root"
 PHYSLITE_SHA256 = "ade1f44f8cf8296174cabc9bdb8a503fb844d8b8ec6a6fcc8f95be5c6c115e7d"
 
@@ -55,8 +57,8 @@ def check(release: str, directory: Path) -> None:
                for node in ast.walk(calibrated.query_ast)):
         raise AssertionError(f"{release}: calibrated jets produced no job script")
     if series == "21":
-        fixture = "xaod/jets_10_events.root"
-        digest = "c3cdf651900337532131bc5c9012bead5d4d550590c01bd52f0fd5749e4085a0"
+        fixture = R21_JETS
+        digest = R21_JETS_SHA256
         expected = 52.02462890625
         jets = events.SelectMany(lambda e: e.Jets("AntiKt4EMTopoJets", False))
     else:

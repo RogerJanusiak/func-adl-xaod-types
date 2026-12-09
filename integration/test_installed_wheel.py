@@ -68,13 +68,25 @@ def test_trigger_decision_and_matching_codegen(types, tmp_path):
     assert "TriggerMatchingToolLib" in (tmp_path / "package_CMakeLists.txt").read_text()
 
 
-def test_physlite_calibrated_jets(types, release, tmp_path):
+def test_selected_jets_match_input(types, release, tmp_path):
+    cpp_float = types.cpp_float
     if release.startswith("21."):
-        pytest.skip("The PHYSLITE dataset configuration starts with R22")
-    source = reference.fetch_fixture(
-        tmp_path, reference.PHYSLITE, reference.PHYSLITE_SHA256
-    )
-    events = types.FuncADLQueryPHYSLITE()
+        source = reference.fetch_fixture(
+            tmp_path, reference.R21_JETS, reference.R21_JETS_SHA256
+        )
+        bank = "AntiKt4EMTopoJets"
+        kinematics = "AntiKt4EMTopoJetsAux./AntiKt4EMTopoJetsAux."
+        jets = types.FuncADLQuery().SelectMany(
+            lambda e: e.Jets("AntiKt4EMTopoJets", False)
+        )
+    else:
+        source = reference.fetch_fixture(
+            tmp_path, reference.PHYSLITE, reference.PHYSLITE_SHA256
+        )
+        bank = "AnalysisJets"
+        kinematics = "AnalysisJetsAuxDyn."
+        events = types.FuncADLQueryPHYSLITE()
+        jets = events.SelectMany(lambda e: e.Jets())
     if release.startswith("25."):
         # Run the R25 CP small-R jet sequence on already-calibrated PHYSLITE jets.
         # Pileup and overlap removal are separate corrections requiring other objects.
@@ -85,13 +97,12 @@ def test_physlite_calibrated_jets(types, release, tmp_path):
             fix_daod_truth_record=False,
         )
         jets = events.SelectMany(lambda e: e.Jets(calibrate=True))
-    else:
-        # On R22 PHYSLITE, the generated dataset selects the stored calibration.
-        jets = events.SelectMany(lambda e: e.Jets())
     result = (
         jets.Where(lambda j: j.pt() > 30000)
-        .Select(lambda j: (j.pt() / 1000.0, j.eta()))
-        .AsROOTTTree("selected.root", "jets", ["pt", "eta"])
+        .Select(
+            lambda j: (j.pt() / 1000.0, j.eta(), j.getAttribute[cpp_float]("EMFrac"))
+        )
+        .AsROOTTTree("selected.root", "jets", ["pt", "eta", "emfrac"])
     )
     dataset = xAODDataset(
         source,
@@ -104,13 +115,48 @@ def test_physlite_calibrated_jets(types, release, tmp_path):
     )
     with uproot.open(source) as original, uproot.open(path) as transformed:
         tree = original["CollectionTree"]
-        pt = ak.flatten(tree["AnalysisJetsAuxDyn.pt"].array()).to_numpy()
-        eta = ak.flatten(tree["AnalysisJetsAuxDyn.eta"].array()).to_numpy()
+        pt = ak.flatten(tree[kinematics + "pt"].array()).to_numpy()
+        eta = ak.flatten(tree[kinematics + "eta"].array()).to_numpy()
+        emfrac = ak.flatten(tree[bank + "AuxDyn.EMFrac"].array()).to_numpy()
         mask = pt > 30000
         assert 0 < mask.sum() < len(pt)
+        np.testing.assert_allclose(
+            transformed["jets/emfrac"].array(library="np"), emfrac[mask], atol=1e-6
+        )
         np.testing.assert_allclose(
             transformed["jets/pt"].array(library="np"), pt[mask] / 1000, rtol=1e-5
         )
         np.testing.assert_allclose(
             transformed["jets/eta"].array(library="np"), eta[mask], atol=1e-5
         )
+
+
+@pytest.mark.parametrize(
+    "collection,output_r25",
+    [
+        ("Electrons", "OutElectrons"),
+        ("Photons", "OutPhotons"),
+        ("Muons", "OutMuons"),
+        ("TauJets", "OutTauJets"),
+    ],
+)
+def test_overlap_collection_systematic(
+    types, release, tmp_path, collection, output_r25
+):
+    systematic = "EG_SCALE_ALL__1up"
+    events = types.calibration_support.calib_tools.query_sys_error(
+        types.FuncADLQuery(), systematic
+    )
+    objects = events.SelectMany(f"lambda e: e.{collection}(calibrate=True)")
+    result = objects.Select(lambda obj: obj.pt()).AsROOTTTree(
+        "objects.root", "objects", ["pt"]
+    )
+    cpp, job = render_job(result, tmp_path)
+    suffix = (
+        f"{output_r25}_{systematic}"
+        if release.startswith("25.")
+        else f"_OR_{systematic}"
+    )
+    assert suffix + '"' in cpp
+    assert systematic in job
+    compile(job, "ATestRun_eljob.py", "exec")
