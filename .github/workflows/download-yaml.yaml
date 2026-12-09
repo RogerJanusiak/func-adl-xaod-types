@@ -1,0 +1,50 @@
+name: Generate type YAML for download
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: AnalysisBase release
+        type: choice
+        required: true
+        default: 22.2.113
+        options: ['21.2.283', '22.2.113', '25.2.80']
+  workflow_call:
+    inputs:
+      release:
+        type: string
+        required: true
+      use_tooling_wheel:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+env:
+  RELEASE: ${{ inputs.release }}
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/checkout@v4
+        if: ${{ !inputs.use_tooling_wheel }}
+      - name: Install extractor from checkout
+        if: ${{ !inputs.use_tooling_wheel }}
+        run: python -m pip install .
+      - uses: actions/download-artifact@v4
+        if: inputs.use_tooling_wheel
+        with:
+          name: tooling-wheel
+          path: tooling
+      - name: Install the verified tooling wheel
+        if: inputs.use_tooling_wheel
+        run: python -m pip install tooling/*.whl
+      - name: Extract the type model in AnalysisBase
+        run: xaod-types extract "$RELEASE" model/types.yaml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yaml-${{ inputs.release }}
+          path: model/types.yaml
+          if-no-files-found: error

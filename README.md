@@ -55,6 +55,15 @@ python -m pip install . dist/r22/*.whl 'func-adl-xAOD[local]' uproot pytest
 python -m pytest -v integration --atlas-release 22.2.113
 ```
 
+## Download build artifacts
+
+Open **Actions**, select a workflow, and click **Run workflow**. When the run finishes, open its summary and select the artifact under **Artifacts**.
+
+| Workflow | Download |
+| --- | --- |
+| Generate type YAML for download | Choose an AnalysisBase release. The `yaml-<release>` artifact contains `types.yaml`. |
+| Build packages for download | Download `dist-<release>` for R21, R22, or R25. Each archive contains the verified wheel and source distribution for that series. |
+
 ## Test a release
 
 In **Actions → xAOD type packages → Run workflow**, choose `main` and leave the upload box unchecked for a dry run. Pull requests to `main`, published GitHub releases, and manual runs exercise all three series. Only an explicitly selected manual upload on `main` publishes to PyPI.

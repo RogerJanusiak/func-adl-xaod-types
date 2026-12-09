@@ -2,11 +2,34 @@ name: xAOD type packages
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
   release:
     types: [published]
   workflow_dispatch:
     inputs:
       publish:
+        description: Upload the three verified test distributions to PyPI
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    uses: ./.github/workflows/download-packages.yaml
+  required:
+    name: Unit and integration tests
+    needs: tests
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the complete three-series build
+        env:
+          RESULT: ${{ needs.tests.result }}
+        run: test "$RESULT" = success
+  publish:
         description: Upload the three verified test distributions to PyPI
         type: boolean
         default: false
@@ -53,7 +76,7 @@ jobs:
       release: 25.2.80
   publish:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
-    needs: [r21, r22, r25]
+    needs: required
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
