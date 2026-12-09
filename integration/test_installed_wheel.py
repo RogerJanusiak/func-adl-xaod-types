@@ -70,6 +70,7 @@ def test_trigger_decision_and_matching_codegen(types, tmp_path):
 
 def test_selected_jets_match_input(types, release, tmp_path):
     cpp_float = types.cpp_float
+    cpp_vfloat = types.cpp_vfloat
     if release.startswith("21."):
         source = reference.fetch_fixture(
             tmp_path, reference.R21_JETS, reference.R21_JETS_SHA256
@@ -100,9 +101,14 @@ def test_selected_jets_match_input(types, release, tmp_path):
     result = (
         jets.Where(lambda j: j.pt() > 30000)
         .Select(
-            lambda j: (j.pt() / 1000.0, j.eta(), j.getAttribute[cpp_float]("EMFrac"))
+            lambda j: (
+                j.pt() / 1000.0,
+                j.eta(),
+                j.getAttribute[cpp_float]("EMFrac"),
+                j.getAttribute[cpp_vfloat]("EnergyPerSampling"),
+            )
         )
-        .AsROOTTTree("selected.root", "jets", ["pt", "eta", "emfrac"])
+        .AsROOTTTree("selected.root", "jets", ["pt", "eta", "emfrac", "sampling"])
     )
     dataset = xAODDataset(
         source,
@@ -120,6 +126,14 @@ def test_selected_jets_match_input(types, release, tmp_path):
         emfrac = ak.flatten(tree[bank + "AuxDyn.EMFrac"].array()).to_numpy()
         mask = pt > 30000
         assert 0 < mask.sum() < len(pt)
+        # Preserve one vector per selected jet, including the original sampling order.
+        sampling = ak.flatten(tree[bank + "AuxDyn.EnergyPerSampling"].array(), axis=1)[
+            mask
+        ]
+        actual = transformed["jets/sampling"].array()
+        np.testing.assert_array_equal(ak.num(actual), ak.num(sampling))
+        assert ak.any(ak.num(sampling) > 1)
+        np.testing.assert_allclose(ak.flatten(actual), ak.flatten(sampling), rtol=1e-5)
         np.testing.assert_allclose(
             transformed["jets/emfrac"].array(library="np"), emfrac[mask], atol=1e-6
         )

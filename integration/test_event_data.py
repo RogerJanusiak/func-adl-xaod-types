@@ -68,14 +68,18 @@ def test_calibrated_muon_collection(types, release, xaod_input, execute_tree):
         correct_pileup=False,
         fix_daod_truth_record=False,
     )
-    selected = events.Select(
-        lambda e: (
-            e.EventInfo("EventInfo").eventNumber(),
-            e.Muons(calibrate=True).Select(lambda m: m.charge()),
-            e.Muons(calibrate=True).Select(lambda m: m.pt() / 1000),
+
+    def measure(stream):
+        selected = stream.Select(
+            lambda e: (
+                e.EventInfo("EventInfo").eventNumber(),
+                e.Muons(calibrate=True).Select(lambda m: m.charge()),
+                e.Muons(calibrate=True).Select(lambda m: m.pt() / 1000),
+            )
         )
-    )
-    rows = execute_tree(selected, ["event", "charge", "pt"])
+        return execute_tree(selected, ["event", "charge", "pt"])
+
+    rows = measure(events)
     with uproot.open(xaod_input) as source:
         tree = source["CollectionTree"]
         np.testing.assert_array_equal(
@@ -97,6 +101,21 @@ def test_calibrated_muon_collection(types, release, xaod_input, execute_tree):
         # R25 explicitly disables momentum recalibration for already calibrated PHYSLITE.
         for before, after in zip(ak.to_list(raw_pt / 1000), ak.to_list(rows.pt)):
             assert all(np.isclose(p, before, rtol=1e-5).any() for p in after)
+    if r21:
+        # The legacy CP sequence recalibrates the input muons. Exercise the
+        # scale variation in a separate job so nominal decorations cannot leak.
+        varied = measure(
+            types.calibration_support.calib_tools.query_sys_error(
+                events, "MUON_SCALE__1up"
+            )
+        )
+        np.testing.assert_array_equal(varied.event, rows.event)
+        np.testing.assert_array_equal(ak.num(varied.pt), ak.num(rows.pt))
+        np.testing.assert_array_equal(
+            ak.flatten(varied.charge), ak.flatten(rows.charge)
+        )
+        assert ak.all(np.isfinite(varied.pt)) and ak.all(varied.pt > 0)
+        assert ak.any(abs(varied.pt - rows.pt) > 1e-5)
 
 
 def test_trigger_decisions_on_physlite(types, release, xaod_input, execute_tree):

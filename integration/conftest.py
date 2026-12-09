@@ -46,12 +46,16 @@ def execute_tree(xaod_input, release, tmp_path):
     from func_adl_xAOD.atlas.xaod.local_dataset import xAODDataset
 
     def execute(query, columns):
+        from tempfile import mkdtemp
+        from pathlib import Path
+
+        output_directory = Path(mkdtemp(dir=tmp_path))
         result = query.AsROOTTTree("observed.root", "events", columns)
         dataset = xAODDataset(
             xaod_input,
             docker_image="gitlab-registry.cern.ch/atlas/athena/analysisbase",
             docker_tag=release,
-            output_directory=tmp_path,
+            output_directory=output_directory,
         )
         (path,) = asyncio.run(
             dataset.execute_result_async(
