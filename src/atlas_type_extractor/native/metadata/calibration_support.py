@@ -22,6 +22,17 @@ from .metadata_for_collections import (
 T = TypeVar("T")
 
 
+def _update_query_metadata(query, metadata):
+    updated = query.QMetaData(metadata)
+    # func_adl can replace the metadata on the outer AST node when a second
+    # setting is added. Keep previously attached settings on the new stream.
+    if updated.query_ast is not query.query_ast:
+        previous = getattr(query.query_ast, "_q_metadata", {})
+        current = getattr(updated.query_ast, "_q_metadata", {})
+        updated.query_ast._q_metadata = {**previous, **current}
+    return updated
+
+
 class calib_tools:
     """Helper functions to work with a query's calibration configuration."""
 
@@ -134,7 +145,7 @@ class calib_tools:
                 )
 
         # Place it in the query stream for later use
-        return query.QMetaData({"calibration": config})
+        return _update_query_metadata(query, {"calibration": config})
 
     @classmethod
     def query_get(cls, query: ObjectStream[T]) -> CalibrationEventConfig:
@@ -196,7 +207,7 @@ class calib_tools:
             * This function can be chained - resolution works by looking at the most
               recent `query_sys_error` in the query.
         """
-        return query.QMetaData({"calibration_sys_error": sys_error})
+        return _update_query_metadata(query, {"calibration_sys_error": sys_error})
 
 
 _g_jinja2_env: Optional[jinja2.Environment] = None

@@ -2,6 +2,8 @@ name: xAOD type packages
 on:
   pull_request:
     branches: [main]
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       publish:
@@ -40,13 +42,11 @@ jobs:
     with:
       release: 22.2.113
   r21:
-    if: github.event_name == 'workflow_dispatch'
     needs: tooling
     uses: ./.github/workflows/build-series.yaml
     with:
       release: 21.2.283
   r25:
-    if: github.event_name == 'workflow_dispatch'
     needs: tooling
     uses: ./.github/workflows/build-series.yaml
     with:

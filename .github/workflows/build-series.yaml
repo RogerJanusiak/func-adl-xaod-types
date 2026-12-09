@@ -28,7 +28,7 @@ jobs:
           path: model/types.yaml
           if-no-files-found: error
   verify:
-    name: Installed wheel query
+    name: Installed wheel integration tests
     needs: extract
     runs-on: ubuntu-latest
     steps:
@@ -49,8 +49,14 @@ jobs:
         run: |
           xaod-types build model/types.yaml --version "0.1.0a${GITHUB_RUN_NUMBER}" \
             --distribution-prefix rogerjanusiak-test- --dist-dir dist
-      - name: Run a real query using the installed wheel
-        run: xaod-types test "$RELEASE" dist/*.whl
+      - uses: actions/checkout@v4
+        with:
+          path: repository
+      - name: Run integration suite against the built wheel
+        run: |
+          python -m venv integration-env
+          integration-env/bin/python -m pip install tooling/*.whl dist/*.whl 'func-adl-xAOD[local]' uproot pytest
+          integration-env/bin/python -m pytest -v repository/integration --atlas-release "$RELEASE"
       - uses: actions/upload-artifact@v4
         with:
           name: dist-${{ inputs.release }}
