@@ -145,3 +145,80 @@ def test_trigger_decisions_on_physlite(types, release, xaod_input, execute_tree)
     assert ak.any(rows.any_hlt)
     assert not ak.any(rows.absent)
     assert ak.all((rows.mu26 == 0) | (rows.any_hlt != 0))
+
+
+def test_displaced_tracks(types, release, xaod_input, execute_tree):
+    """Apply event and track cuts separately and retain the original track order."""
+    tracks = types.FuncADLQuery().Select(
+        lambda e: (
+            e.EventInfo("EventInfo").eventNumber(),
+            e.TrackParticles("InDetTrackParticles").Where(lambda t: abs(t.d0()) > 10),
+        )
+    )
+    selected = tracks.Where(lambda pair: pair[1].Count() > 0).Select(
+        lambda pair: (
+            pair[0],
+            pair[1].Select(lambda t: t.d0()),
+            pair[1].Select(lambda t: t.z0()),
+            pair[1].Select(lambda t: t.qOverP()),
+        )
+    )
+    rows = execute_tree(selected, ["event", "d0", "z0", "qOverP"])
+    with uproot.open(xaod_input) as source:
+        tree = source["CollectionTree"]
+        mask = abs(tree["InDetTrackParticlesAuxDyn.d0"].array()) > 10
+        keep = ak.any(mask, axis=1)
+        assert 0 < ak.sum(keep) < len(keep)
+        event = tree[event_branch(release, "eventNumber")].array()
+        np.testing.assert_array_equal(rows.event, event[keep])
+        for field in ("d0", "z0", "qOverP"):
+            expected = tree["InDetTrackParticlesAuxDyn." + field].array()[mask][keep]
+            np.testing.assert_array_equal(ak.num(rows[field]), ak.num(expected))
+            np.testing.assert_allclose(
+                ak.flatten(rows[field]), ak.flatten(expected), rtol=1e-6
+            )
+
+
+@pytest.mark.parametrize("collection", ["Electrons", "Photons", "TauJets"])
+def test_physlite_objects(types, release, xaod_input, execute_tree, collection):
+    if release.startswith("21."):
+        pytest.skip("The R21 jet fixture lacks the PHYSLITE collections")
+    bank = "Analysis" + collection
+    objects = types.FuncADLQuery().SelectMany(
+        f"lambda e: e.{collection}('{bank}', False)"
+    )
+    selected = objects.Where(lambda obj: obj.pt() > 25000)
+    if collection == "TauJets":
+        query = selected.Select(lambda obj: (obj.pt() / 1000, obj.eta(), obj.phi()))
+        fields = ["pt", "eta", "phi"]
+    else:
+        cpp_uint = types.cpp_uint
+        query = selected.Select(
+            lambda obj: (
+                obj.pt() / 1000,
+                obj.eta(),
+                obj.phi(),
+                obj.auxdataConst[cpp_uint]("OQ"),
+                obj.isAvailable[cpp_uint]("OQ"),
+                obj.isAvailable[cpp_uint]("missing_xaod_ci_attribute"),
+            )
+        )
+        fields = ["pt", "eta", "phi", "quality", "present", "missing"]
+    rows = execute_tree(query, fields)
+    with uproot.open(xaod_input) as source:
+        tree = source["CollectionTree"]
+
+        def values(field):
+            return ak.flatten(tree[bank + "AuxDyn." + field].array())
+
+        pt = values("pt")
+        mask = pt > 25000
+        assert 0 < ak.sum(mask) < len(pt)
+        np.testing.assert_allclose(rows.pt, pt[mask] / 1000, rtol=1e-5)
+        for field in ("eta", "phi"):
+            np.testing.assert_allclose(rows[field], values(field)[mask], atol=1e-5)
+        if collection != "TauJets":
+            assert ak.to_numpy(rows.quality).dtype == np.uint32
+            np.testing.assert_array_equal(rows.quality, values("OQ")[mask])
+            assert ak.all(rows.present == 1)
+            assert ak.all(rows.missing == 0)
