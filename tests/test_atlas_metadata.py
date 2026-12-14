@@ -86,3 +86,32 @@ def test_trigger_and_typed_attribute_callbacks(mocker):
         assert md["return_is_collection"] == typ.is_collection
         assert python_type is (float if typ.is_collection else int)
         assert call.func.attr == "getAttribute"
+
+
+@pytest.mark.parametrize(
+    "name,cpp,python,vector",
+    [
+        ("cpp_uint", "unsigned int", int, False),
+        ("cpp_vuint", "unsigned int", int, True),
+        ("cpp_vdouble", "double", float, True),
+        ("cpp_string", "std::string", str, False),
+    ],
+)
+@pytest.mark.parametrize("method", ["getAttribute", "auxdataConst", "isAvailable"])
+def test_typed_method_results(mocker, name, cpp, python, vector, method):
+    from func_adl_types_atlas.native.metadata import type_support
+
+    stream = mocker.Mock()
+    call = ast.parse(f"obj.{method}('field')", mode="eval").body
+    _, typed, result = type_support.cpp_generic_1arg_callback(
+        method, stream, call, getattr(type_support, name)
+    )
+    metadata = stream.MetaData.call_args.args[0]
+    argument = f"std::vector<{cpp}>" if vector else cpp
+    assert f"->{method}<{argument}>" in metadata["code"][0]
+    assert typed.func.attr == metadata["name"]
+    assert typed.func.attr.isidentifier()
+    predicate = method == "isAvailable"
+    assert metadata["return_type"] == ("bool" if predicate else cpp)
+    assert metadata["return_is_collection"] == (vector and not predicate)
+    assert result is (bool if predicate else python)

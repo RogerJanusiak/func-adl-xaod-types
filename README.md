@@ -44,9 +44,24 @@ cmake --build build
 (cd build && ctest --output-on-failure)
 ```
 
+## Typed auxiliary data
+
+Use the generated package’s `cpp_uint` for an unsigned C++ integer and `cpp_vuint` for a vector of unsigned integers. The type must match the stored decoration. For example, this query reads the object quality flags on PHYSLITE electrons that have the decoration.
+
+```python
+from func_adl_servicex_xaodr25 import FuncADLQuery, cpp_uint
+
+electrons = FuncADLQuery().SelectMany(lambda e: e.Electrons("AnalysisElectrons", False))
+quality = electrons.Where(lambda el: el.isAvailable[cpp_uint]("OQ")).Select(
+    lambda el: el.auxdataConst[cpp_uint]("OQ")
+)
+```
+
+`isAvailable` always returns a boolean, including when checking for a vector. Regenerate the YAML and rebuild the series wheel to pick up new type helpers. Existing YAML embeds the older helpers.
+
 ## Integration tests
 
-The [integration suite](integration/) runs against a freshly installed series wheel. It exercises trigger decisions and muon matching through the C++ backend, renders nominal and systematic calibration jobs, and compares selected jets with the original ROOT branches. The momentum, pseudorapidity, and electromagnetic energy fraction comparisons preserve jet order and check the selection and unit conversion.
+The [integration suite](integration/) runs against a freshly installed series wheel. It exercises trigger decisions and muon matching through the C++ backend, renders nominal and systematic calibration jobs, and compares selected jets with the original ROOT branches. All three releases check per-jet calorimeter energies and track counts, displaced track selections, event identifiers and muon calibrations. R22 and R25 also compare selected electrons, photons and taus with PHYSLITE and check unsigned object quality flags and missing decorations. The R21 jet sample lacks these PHYSLITE collections and the trigger decision object.
 
 To reproduce a CI integration job, start Docker and use a clean Python environment with the tooling and the matching generated wheel installed. From the checkout, run:
 

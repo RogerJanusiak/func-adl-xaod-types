@@ -41,16 +41,21 @@ class cpp_type(Generic[T]):
     @property
     def actual_cpp_type_norm(self) -> str:
         return (
-            self.actual_cpp_type.replace("::", "_").replace("<", "_").replace(">", "_")
+            self.actual_cpp_type.replace(" ", "_")
+            .replace("::", "_")
+            .replace("<", "_")
+            .replace(">", "_")
         )
 
 
 cpp_float = cpp_type[float]("float", float)
-cpp_int = cpp_type[float]("int", int)
+cpp_int = cpp_type[int]("int", int)
+cpp_uint = cpp_type[int]("unsigned int", int)
 cpp_double = cpp_type[float]("double", float)
-cpp_string = cpp_type[float]("std::string", float)
+cpp_string = cpp_type[str]("std::string", str)
 cpp_vfloat = cpp_type[Iterable[float]]("float", float, "std::vector<float>")
 cpp_vint = cpp_type[Iterable[int]]("int", int, "std::vector<int>")
+cpp_vuint = cpp_type[Iterable[int]]("unsigned int", int, "std::vector<unsigned int>")
 cpp_vdouble = cpp_type[Iterable[float]]("double", float, "std::vector<double>")
 
 
@@ -64,11 +69,20 @@ class index_type_forwarder(Generic[ParamValue]):
     def __call__(self, typ: cpp_type[T]) -> Callable[[ParamValue], T]: ...
 
 
+class availability_forwarder(Generic[ParamValue]):
+    """The template argument describes the attribute, not the predicate result."""
+
+    def __getitem__(self, typ: cpp_type[T]) -> Callable[[ParamValue], bool]: ...
+
+    def __call__(self, typ: cpp_type[T]) -> Callable[[ParamValue], bool]: ...
+
+
 def cpp_generic_1arg_callback(
     method_name: str, s: ObjectStream[T], a: ast.Call, param_1: cpp_type
 ) -> Tuple[ObjectStream[T], ast.Call, Type]:
     "We deal with generic function return types"
 
+    predicate = method_name == "isAvailable"
     new_s = s.MetaData(
         {
             "metadata_type": "add_cpp_function",
@@ -79,8 +93,8 @@ def cpp_generic_1arg_callback(
             ],
             "instance_object": "xAOD::Jet_v1",
             "method_object": "obj_j",
-            "return_type": param_1.cpp_type,
-            "return_is_collection": param_1.is_collection,
+            "return_type": "bool" if predicate else param_1.cpp_type,
+            "return_is_collection": not predicate and param_1.is_collection,
             "include_files": [],
         }
     )
@@ -92,4 +106,4 @@ def cpp_generic_1arg_callback(
         a.func.value, f"{method_name}_{param_1.actual_cpp_type_norm}", a.func.ctx
     )
 
-    return new_s, new_a, param_1.python_type
+    return new_s, new_a, bool if predicate else param_1.python_type

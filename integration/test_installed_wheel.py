@@ -1,4 +1,3 @@
-import asyncio
 import awkward as ak
 import numpy as np
 
@@ -6,7 +5,6 @@ import pytest
 import uproot
 from func_adl_type_generator import query as reference
 from func_adl_xAOD.atlas.xaod.executor import atlas_xaod_executor
-from func_adl_xAOD.atlas.xaod.local_dataset import xAODDataset
 
 
 def test_reference_jet(release, tmp_path):
@@ -68,22 +66,17 @@ def test_trigger_decision_and_matching_codegen(types, tmp_path):
     assert "TriggerMatchingToolLib" in (tmp_path / "package_CMakeLists.txt").read_text()
 
 
-def test_selected_jets_match_input(types, release, tmp_path):
+def test_selected_jets_match_input(types, release, xaod_input, execute_tree):
     cpp_float = types.cpp_float
     cpp_vfloat = types.cpp_vfloat
+    cpp_vint = types.cpp_vint
     if release.startswith("21."):
-        source = reference.fetch_fixture(
-            tmp_path, reference.R21_JETS, reference.R21_JETS_SHA256
-        )
         bank = "AntiKt4EMTopoJets"
         kinematics = "AntiKt4EMTopoJetsAux./AntiKt4EMTopoJetsAux."
         jets = types.FuncADLQuery().SelectMany(
             lambda e: e.Jets("AntiKt4EMTopoJets", False)
         )
     else:
-        source = reference.fetch_fixture(
-            tmp_path, reference.PHYSLITE, reference.PHYSLITE_SHA256
-        )
         bank = "AnalysisJets"
         kinematics = "AnalysisJetsAuxDyn."
         events = types.FuncADLQueryPHYSLITE()
@@ -98,30 +91,19 @@ def test_selected_jets_match_input(types, release, tmp_path):
             fix_daod_truth_record=False,
         )
         jets = events.SelectMany(lambda e: e.Jets(calibrate=True))
-    result = (
-        jets.Where(lambda j: j.pt() > 30000)
-        .Select(
-            lambda j: (
-                j.pt() / 1000.0,
-                j.eta(),
-                j.getAttribute[cpp_float]("EMFrac"),
-                j.getAttribute[cpp_vfloat]("EnergyPerSampling").Select(
-                    lambda energy: energy / 1000.0
-                ),
-            )
+    result = jets.Where(lambda j: j.pt() > 30000).Select(
+        lambda j: (
+            j.pt() / 1000.0,
+            j.eta(),
+            j.getAttribute[cpp_float]("EMFrac"),
+            j.getAttribute[cpp_vfloat]("EnergyPerSampling").Select(
+                lambda energy: energy / 1000.0
+            ),
+            j.getAttribute[cpp_vint]("NumTrkPt500").Where(lambda n: n > 0),
         )
-        .AsROOTTTree("selected.root", "jets", ["pt", "eta", "emfrac", "sampling"])
     )
-    dataset = xAODDataset(
-        source,
-        docker_image="gitlab-registry.cern.ch/atlas/athena/analysisbase",
-        docker_tag=release,
-        output_directory=tmp_path,
-    )
-    (path,) = asyncio.run(
-        dataset.execute_result_async(result.query_ast, "calibrated jet selection")
-    )
-    with uproot.open(source) as original, uproot.open(path) as transformed:
+    rows = execute_tree(result, ["pt", "eta", "emfrac", "sampling", "track_counts"])
+    with uproot.open(xaod_input) as original:
         tree = original["CollectionTree"]
         pt = ak.flatten(tree[kinematics + "pt"].array()).to_numpy()
         eta = ak.flatten(tree[kinematics + "eta"].array()).to_numpy()
@@ -132,21 +114,20 @@ def test_selected_jets_match_input(types, release, tmp_path):
         sampling = ak.flatten(tree[bank + "AuxDyn.EnergyPerSampling"].array(), axis=1)[
             mask
         ]
-        actual = transformed["jets/sampling"].array()
+        counts = ak.flatten(tree[bank + "AuxDyn.NumTrkPt500"].array(), axis=1)[mask]
+        counts = counts[counts > 0]
+        assert ak.any(ak.num(counts) > 0)
+        np.testing.assert_array_equal(ak.num(rows.track_counts), ak.num(counts))
+        np.testing.assert_array_equal(ak.flatten(rows.track_counts), ak.flatten(counts))
+        actual = rows.sampling
         np.testing.assert_array_equal(ak.num(actual), ak.num(sampling))
         assert ak.any(ak.num(sampling) > 1)
         np.testing.assert_allclose(
             ak.flatten(actual), ak.flatten(sampling) / 1000.0, rtol=1e-5
         )
-        np.testing.assert_allclose(
-            transformed["jets/emfrac"].array(library="np"), emfrac[mask], atol=1e-6
-        )
-        np.testing.assert_allclose(
-            transformed["jets/pt"].array(library="np"), pt[mask] / 1000, rtol=1e-5
-        )
-        np.testing.assert_allclose(
-            transformed["jets/eta"].array(library="np"), eta[mask], atol=1e-5
-        )
+        np.testing.assert_allclose(rows.emfrac, emfrac[mask], atol=1e-6)
+        np.testing.assert_allclose(rows.pt, pt[mask] / 1000, rtol=1e-5)
+        np.testing.assert_allclose(rows.eta, eta[mask], atol=1e-5)
 
 
 @pytest.mark.parametrize(
@@ -178,3 +159,19 @@ def test_overlap_collection_systematic(
     assert suffix + '"' in cpp
     assert systematic in job
     compile(job, "ATestRun_eljob.py", "exec")
+
+
+def test_vector_attribute_availability(types, tmp_path):
+    cpp_vint = types.cpp_vint
+    cpp_vuint = types.cpp_vuint
+    jets = types.FuncADLQuery().SelectMany(lambda e: e.Jets(calibrate=False))
+    query = jets.Select(
+        lambda jet: (
+            jet.isAvailable[cpp_vint]("NumTrkPt500"),
+            jet.isAvailable[cpp_vuint]("unsigned_counts"),
+        )
+    ).AsROOTTTree("availability.root", "jets", ["signed_counts", "unsigned_counts"])
+    cpp, _ = render_job(query, tmp_path)
+    assert cpp.count("bool isAvailable_") == 2
+    assert 'isAvailable<std::vector<int>>("NumTrkPt500")' in cpp
+    assert 'isAvailable<std::vector<unsigned int>>("unsigned_counts")' in cpp
